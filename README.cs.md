@@ -39,13 +39,52 @@ Stav: raná verze. Vyvíjeno a zkoušeno na Windows 11 s emulátorem Androidu; n
 
 ## Instalace
 
-**Počítač (Windows):** stáhni z [vydání](https://github.com/opdev-271/StreamPhone/releases) `StreamPhone_x.y.z_x64-setup.exe` a nainstaluj. Aplikace otevře okno s editorem a usadí se v oznamovací oblasti, odkud běží dál i po zavření okna.
+Potřebuješ dva soubory z [vydání](https://github.com/opdev-271/StreamPhone/releases): `StreamPhone_x.y.z_x64-setup.exe` pro počítač a `StreamPhone-x.y.z.apk` pro telefon. Najdeš je u vydání pod **Assets**. Postup platí pro verzi 1.4.1 a novější.
 
-**Telefon (Android 8 a novější):** nainstaluj `StreamPhone-x.y.z.apk` z téhož vydání (telefon se zeptá na povolení instalace z neznámého zdroje). Bez aplikace to jde taky: dashboard se otevře v prohlížeči.
+### 1. Počítač (Windows 10 nebo 11)
 
-**Propoj je přes Wi-Fi (doporučeno):** v aplikaci na počítači otevři **Připojení**, zapni **Povolit Wi-Fi** a naskenuj telefonem QR kód. Na telefonu není potřeba nic nastavovat ani nic připojovat; podrobnosti jsou v části [Připojení přes Wi-Fi](#připojení-přes-wi-fi).
+1. Stáhni `StreamPhone_x.y.z_x64-setup.exe` a spusť ho.
+2. **Když Windows ukáže „Systém Windows ochránil váš počítač“** (SmartScreen): klikni na **Další informace** a pak na **Přesto spustit**. Objevuje se to, protože instalátor zatím není digitálně podepsaný.
+3. **Když Windows napíše, že aplikaci zablokovalo Inteligentní řízení aplikací (Smart App Control)**, přečti si část [Smart App Control](#smart-app-control) níže. Tady žádné „přesto spustit“ není.
+4. Projdi instalátorem. Ke konci se Windows zeptá **„Chcete této aplikaci povolit, aby prováděla změny na vašem zařízení?“** pro *Network Command Shell*: odpověz **Ano**. To instalátor přidává pravidlo do firewallu, které pustí dovnitř tvůj telefon. Když dáš Ne, nic se nerozbije; pravidlo jde přidat později (bod 3 v řešení potíží).
+5. StreamPhone otevře okno s editorem a dá ikonu do oznamovací oblasti (vedle hodin). Zavřením okna se neukončí.
+6. Otevři záložku **Připojení** a zkontroluj, že je zapnuté **Povolit Wi-Fi**. Čerstvá instalace ho má zapnuté; instalace aktualizovaná ze starší verze si nechává, co měla.
 
-**Nebo kabelem**, pro místa bez Wi-Fi: zapni na telefonu ladění USB a připoj ho. K tomu je na počítači potřeba `adb` z [Android platform-tools](https://developer.android.com/tools/releases/platform-tools); stačí dát `adb.exe` s jeho dvěma knihovnami do složky, kam se StreamPhone nainstaloval. Přes Wi-Fi `adb` potřeba není.
+### 2. Telefon (Android 8 a novější)
+
+1. V telefonu stáhni `StreamPhone-x.y.z.apk` a otevři ho.
+2. Android se zeptá na povolení instalace z tohoto zdroje (prohlížeč nebo správce souborů): povol ho a klepni na **Instalovat**. Když Play Protect varuje před neznámou aplikací, zvol **Přesto nainstalovat**.
+3. Otevři StreamPhone. **Na Androidu 17 a novějším** se zeptá na vyhledávání a připojování k zařízením v okolí: klepni na **Povolit**. Bez toho Android aplikaci nepustí k ničemu na Wi-Fi.
+
+### 3. Propojení
+
+Telefon i počítač musí být připojené ke stejnému routeru. Počítač může být na síťovém kabelu a telefon na Wi-Fi.
+
+1. V aplikaci v telefonu se počítač objeví sám jako zelené tlačítko se svým jménem. Klepni na něj.
+2. Na počítači vyskočí otázka: *„Telefon … se chce připojit k tomuto počítači. Povolit?“* Klikni na **Ano**.
+3. Na telefonu se objeví dashboard. Od teď se telefon připojí sám, kdykoli jsou oba zapnuté.
+
+Další způsoby párování, kdyby ti vyhovovaly víc: **Naskenovat QR kód** v aplikaci a namířit na kód v záložce Připojení, nebo opsat osmimístný kód zobrazený pod QR kódem.
+
+**iPhone** (zatím bez aplikace): naskenuj fotoaparátem QR kód v záložce Připojení, dashboard se otevře v Safari. Nebo otevři adresu, která je tam uvedená, a klepni na **Požádat počítač o povolení**.
+
+### Když telefon počítač nenajde
+
+1. **Stejná síť?** Oba na stejném routeru a telefon ne na Wi-Fi pro hosty: síť pro hosty zařízení od sebe schválně odděluje.
+2. **Je Wi-Fi povolená?** Záložka Připojení → **Povolit Wi-Fi** musí být zapnuté.
+3. **Firewall.** Když záložka Připojení píše *„Firewall Windows může telefon blokovat“*, klikni na **Povolit ve firewallu** a potvrď Windows Ano. U počítače na síťovém kabelu je to nejčastější příčina, protože Windows takovou síť často vede jako veřejnou.
+4. **Počítač ve více sítích** (kabel i Wi-Fi, VPN, virtuální počítače): vyber v záložce Připojení jinou adresu v poli **Síť počítače**; má začínat stejně jako adresa telefonu.
+5. **Pořád nic?** V aplikaci v telefonu klepni na **Zadat adresu** a opiš adresu a kód ze záložky Připojení. Když to takhle jde, síť blokuje jen automatické hledání.
+6. **Bez Wi-Fi:** jde to i USB kabelem. Zapni na telefonu ladění USB a připoj ho; na počítači je potřeba `adb` z [Android platform-tools](https://developer.android.com/tools/releases/platform-tools) (`adb.exe` s jeho dvěma knihovnami ve složce, kam se StreamPhone nainstaloval).
+
+### Smart App Control
+
+Smart App Control (česky Inteligentní řízení aplikací) je funkce Windows 11, která pustí jen aplikace podepsané známým vydavatelem nebo takové, které služba Microsoftu považuje za dobře známé. StreamPhone zatím podepsaný není, takže na počítači, kde je tahle funkce **zapnutá**, může Windows odmítnout spustit instalátor nebo aplikaci: *„Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“*. Na rozdíl od SmartScreenu nenabízí možnost povolit jednu aplikaci.
+
+- **Jak to zjistit:** Zabezpečení Windows → Řízení aplikací a prohlížečů → Nastavení Inteligentního řízení aplikací. Uvidíš Zapnuto, Vyhodnocování nebo Vypnuto. Blokuje jen „Zapnuto“; hodně počítačů ho má vypnuté a Windows 10 ho nemá vůbec.
+- **Když StreamPhone blokuje**, jediná cesta, jak ho teď spustit, je Smart App Control na té stránce vypnout. Rozmysli si to: chrání celý počítač a na většině verzí Windows nejde znovu zapnout bez obnovení nebo přeinstalace Windows. Jestli si ho chceš nechat, počkej na podepsané vydání.
+- **Co víme:** na jediném počítači, kde se to se zapnutým Smart App Control zkoušelo, se instalátor i agent verze 1.4.1 sestavené na GitHubu spustily. Verdikt ale závisí na službě Microsoftu a může se lišit počítač od počítače i soubor od souboru.
+- **Sestavení ze zdrojů** na takovém počítači nefunguje: Smart App Control blokuje pomocné programy, které si překladač Rustu vytváří. Vydání proto sestavuje GitHub Actions (`.github/workflows/build.yml`).
 
 ### Aplikace pro Windows
 

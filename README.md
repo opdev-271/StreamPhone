@@ -40,13 +40,52 @@ Status: an early version. Developed and tried on Windows 11 with an Android emul
 
 ## Install
 
-**Computer (Windows):** download `StreamPhone_x.y.z_x64-setup.exe` from the [releases](https://github.com/opdev-271/StreamPhone/releases) and install it. The app opens a window with the editor and settles in the notification area, where it keeps running after the window is closed. The installer is not code-signed, so Windows SmartScreen may ask before running it.
+You need two files from the [releases](https://github.com/opdev-271/StreamPhone/releases): `StreamPhone_x.y.z_x64-setup.exe` for the computer and `StreamPhone-x.y.z.apk` for the phone. Open a release's **Assets** to see them. The steps below are for version 1.4.1 and newer.
 
-**Phone (Android 8 or newer):** install `StreamPhone-x.y.z.apk` from the same release (the phone asks to allow installing from this source). It also works without the app: the dashboard opens in the browser.
+### 1. The computer (Windows 10 or 11)
 
-**Connect them over Wi-Fi (recommended):** in the Windows app open **Connection**, turn on **Allow Wi-Fi** and scan the QR code with the phone. Nothing has to be set up on the phone and nothing plugged in; details are in [Connecting over Wi-Fi](#connecting-over-wi-fi).
+1. Download `StreamPhone_x.y.z_x64-setup.exe` and run it.
+2. **If Windows shows "Windows protected your PC"** (SmartScreen): click **More info**, then **Run anyway**. This appears because the installer is not code-signed yet.
+3. **If Windows says the app was blocked by Smart App Control**, see [Smart App Control](#smart-app-control) below. There is no "run anyway" for that one.
+4. Go through the installer. Near the end Windows asks **"Do you want to allow this app to make changes to your device?"** for *Network Command Shell*: say **Yes**. That is the installer adding the firewall rule that lets your phone in. If you say No, nothing breaks; you can add the rule later (step 3 of the troubleshooting list).
+5. StreamPhone opens a window with the editor and puts an icon into the notification area (next to the clock). Closing the window does not quit it.
+6. Open the **Connection** tab and check that **Allow Wi-Fi** is on. A fresh install has it on; an install updated from an older version keeps what it had.
 
-**Or by cable**, for places without Wi-Fi: turn on USB debugging on the phone and plug it in. For this the computer needs `adb` from the [Android platform-tools](https://developer.android.com/tools/releases/platform-tools); putting `adb.exe` and its two libraries into the folder StreamPhone was installed to is enough. Wi-Fi needs no `adb`.
+### 2. The phone (Android 8 or newer)
+
+1. On the phone, download `StreamPhone-x.y.z.apk` and open it.
+2. Android asks to allow installing from this source (your browser or file manager): allow it, then tap **Install**. If Play Protect warns about an unknown app, choose **Install anyway**.
+3. Open StreamPhone. **On Android 17 and newer** it asks to find and connect to nearby devices: tap **Allow**. Without it Android lets the app reach nothing on Wi-Fi.
+
+### 3. Connect them
+
+The phone and the computer have to be connected to the same router. The computer may be on a network cable and the phone on Wi-Fi.
+
+1. In the app on the phone, the computer shows up by itself as a green button with its name. Tap it.
+2. On the computer a question pops up: *"The phone … wants to connect to this computer. Allow it?"* Click **Yes**.
+3. The dashboard appears on the phone. From now on the phone connects by itself whenever both are on.
+
+Other ways to pair, if you prefer: **Scan QR code** in the phone app and point it at the code in the Connection tab, or type the eight-character code shown under the QR code.
+
+**iPhone** (no app yet): scan the QR code in the Connection tab with the camera; the dashboard opens in Safari. Or open the address shown there and tap **Ask the computer to allow it**.
+
+### If the phone does not find the computer
+
+1. **Same network?** Both on the same router, and the phone not on a guest Wi-Fi: guest networks keep devices apart on purpose.
+2. **Is Wi-Fi allowed?** Connection tab → **Allow Wi-Fi** must be on.
+3. **Firewall.** If the Connection tab says *"The Windows firewall may be blocking the phone"*, click **Allow in the firewall** and say Yes to Windows. This is the usual cause with a computer on a network cable, because Windows often treats that network as public.
+4. **Several networks on the computer** (cable and Wi-Fi, a VPN, virtual machines): pick another address under **Computer's network** in the Connection tab; it should start the same way as the phone's address.
+5. **Still nothing?** In the phone app tap **Enter address** and type the address and code from the Connection tab. If that works, only the automatic search is being blocked by the network.
+6. **Without Wi-Fi:** a USB cable works too. Turn on USB debugging on the phone and plug it in; the computer needs `adb` from the [Android platform-tools](https://developer.android.com/tools/releases/platform-tools) (`adb.exe` and its two libraries in the folder StreamPhone was installed to).
+
+### Smart App Control
+
+Smart App Control is a Windows 11 feature that only lets through apps that are signed by a known publisher or that Microsoft's service considers well known. StreamPhone is not signed yet, so on a computer where it is **On**, Windows may refuse to run the installer or the app: *"Smart App Control blocked an app that may be unsafe"*. Unlike SmartScreen, it offers no way to allow a single app.
+
+- **Check it:** Windows Security → App & browser control → Smart App Control settings. It says On, Evaluation or Off. Only "On" blocks; many computers have it Off, and Windows 10 does not have it at all.
+- **If it blocks StreamPhone**, the only way to run it for now is to turn Smart App Control off on that page. Think before you do: it protects the whole computer, and on most versions of Windows it cannot be turned back on without resetting or reinstalling Windows. If you would rather keep it, wait for a signed release.
+- **What we know:** on the one computer where this was tried with Smart App Control on, the 1.4.1 installer and agent built by GitHub did start. Its verdict depends on Microsoft's service and can differ from one computer or one file to the next.
+- **Building from source** on such a computer does not work: Smart App Control blocks the helper programs the Rust compiler creates. The releases are therefore built by GitHub Actions (`.github/workflows/build.yml`).
 
 ### The Windows app
 
