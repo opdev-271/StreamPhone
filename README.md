@@ -98,7 +98,7 @@ On the phone, turn on **Developer options → USB debugging** and confirm the "A
 
 **Android:** scan the QR code in the StreamPhone app. **iPhone:** scan it with the camera; the dashboard opens in Safari. *Share → Add to Home Screen* then gives a full-screen app; iOS keeps its storage apart from Safari's, so it pairs separately: type the code shown under the QR code. Any phone can pair that way. An iPhone on plain http cannot be kept awake by the page, so set *Settings → Display & Brightness → Auto-Lock → Never* while it serves as a panel. **The iPhone path has not been tried on a real iPhone yet.**
 
-By default the agent listens on `127.0.0.1` only and the phone reaches it through the cable alone. Wi-Fi is switched on in the editor's **Connection** tab (or `"wireless": true` in the config):
+A fresh install has Wi-Fi switched on and the installer adds the firewall rule (Windows asks for administrator rights once), so there is nothing to set up: open the app on the phone, tap the computer's name and confirm the question on the computer. Nobody gets in without that confirmation, a pairing code, or an earlier pairing. Installs from before 1.4.1 keep their setting; Wi-Fi is switched in the editor's **Connection** tab (or `"wireless"` in the config). To pair with the QR code instead:
 
 1. Turn on **Allow Wi-Fi**. The editor shows a QR code.
 2. Scan it with a phone on the same network. The dashboard opens and the phone is paired.

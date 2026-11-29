@@ -97,7 +97,7 @@ Na telefonu zapni **Možnosti pro vývojáře → Ladění USB** a po připojen�
 
 **Android:** naskenuj QR kód v aplikaci StreamPhone. **iPhone:** naskenuj ho fotoaparátem, dashboard se otevře v Safari. Přes *Sdílet → Přidat na plochu* pak získáš aplikaci přes celou obrazovku; iOS jí drží úložiště odděleně od Safari, takže se páruje zvlášť: opiš kód zobrazený pod QR kódem. Takhle se dá spárovat každý telefon. iPhone na obyčejném http stránka neudrží vzhůru, proto si na dobu, kdy slouží jako panel, nastav *Nastavení → Zobrazení a jas → Uzamčení → Nikdy*. **Cesta přes iPhone zatím nebyla vyzkoušena na skutečném iPhonu.**
 
-Ve výchozím stavu agent poslouchá jen na `127.0.0.1` a telefon se k němu dostane pouze kabelem. Wi-Fi se zapíná v editoru v záložce **Připojení** (nebo `"wireless": true` v nastavení):
+Čerstvá instalace má Wi-Fi zapnutou a instalátor přidá pravidlo do firewallu (Windows se jednou zeptá na oprávnění správce), takže není co nastavovat: otevři aplikaci v telefonu, klepni na jméno počítače a na počítači potvrď otázku. Bez toho potvrzení, párovacího kódu nebo dřívějšího spárování se nikdo nepřipojí. Instalace z doby před 1.4.1 si nechávají své nastavení; Wi-Fi se přepíná v editoru v záložce **Připojení** (nebo `"wireless"` v nastavení). Párování QR kódem:
 
 1. Zapni **Povolit Wi-Fi**. Editor ukáže QR kód.
 2. Naskenuj ho fotoaparátem telefonu, který je ve stejné síti. Dashboard se otevře a telefon se spáruje.

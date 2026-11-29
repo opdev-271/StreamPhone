@@ -28,6 +28,7 @@
       },
       "nsis": {
         "installMode": "currentUser",
+        "installerHooks": "./installer-hooks.nsh",
         "languages": ["English", "Czech", "Slovak", "German", "Polish", "Spanish", "French"],
         "displayLanguageSelector": false
       }

@@ -6,6 +6,7 @@ Versions follow [semantic versioning](https://semver.org/). Each version has a `
 
 - **Computer on a network cable, phone on Wi-Fi.** The agent now listens on every private address of the computer (one per adapter: cable, Wi-Fi) instead of only the one it reaches the internet through, and still works when the computer has no internet at all. With several addresses, the Connection tab lets you choose which one the QR code leads to.
 - **The phone finds the computer by itself.** The Android app lists the StreamPhone computers it sees on the network; tap one and confirm the question that pops up on the computer. No QR code, no typing. In a browser (iPhone), the unpaired screen has a button that asks the computer the same way. One question at a time, and an address that was turned down has to wait a minute.
+- **Install and go.** A fresh install has Wi-Fi switched on, and the installer adds the firewall rule itself (Windows asks for administrator rights once; the uninstaller removes it). Existing installs keep their setting.
 - **Android 17:** the app asks for access to devices on the local network. Without it, Android 17 lets the app reach nothing over Wi-Fi, not even a paired computer.
 - **Windows firewall.** The Connection tab shows when no firewall rule lets phones in and adds one on request (Windows asks for administrator rights). The rule admits private addresses only, to the dashboard's port only, on every kind of network: a cabled computer is often on a network Windows calls public, where the rule Windows offers by itself does not apply.
 

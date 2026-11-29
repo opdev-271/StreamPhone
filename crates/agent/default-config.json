@@ -2,6 +2,7 @@
   "port": 47800,
   "openOnConnect": true,
   "language": "auto",
+  "wireless": true,
   "theme": "midnight",
   "pages": [
     {
