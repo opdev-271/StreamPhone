@@ -6,7 +6,7 @@ Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kab
 
 > **Verze 1.4.0 je beta.** Hotové stránky, bezpečnostní vzhledy (`cyber`, `redteam`, `blueteam`), párování opsáním kódu a iPhone v prohlížeči jsou v ní nové a ještě se zkoušejí. Poslední stabilní verze je [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); betu najdeš mezi [vydáními](https://github.com/opdev-271/StreamPhone/releases) jako předběžné vydání.
 
-![Stránka s tlačítky](docs/stream-page.png)
+![Domovská stránka na telefonu](docs/14-home-cs.png)
 
 Co umí:
 
@@ -18,7 +18,14 @@ Co umí:
 - **Vzhled**: deset motivů, tapety, průhledné karty, vlastní písmo, noční režim.
 - **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu.
 
-![Relace Claude Code se žádostí o povolení](docs/ai-page.png)
+| | |
+|---|---|
+| ![Hotová stránka: střih videa pro Premiere Pro](docs/14-premiere-cs.png) | ![Hotová stránka: stream](docs/14-stream-cs.png) |
+| Hotová stránka: střih videa pro Premiere Pro | Hotová stránka: stream |
+| ![Vzhled cyber, jeden ze tří kyberbezpečnostních motivů](docs/14-cyber-cs.png) | ![Editor na PC s galerií hotových stránek](docs/14-gallery-cs.png) |
+| Vzhled cyber, jeden ze tří kyberbezpečnostních motivů | Editor na PC s galerií hotových stránek |
+
+![Relace Claude Code se žádostí o povolení](docs/14-ai-cs.png)
 
 | Počítač | Telefon | Kabelem | Přes Wi-Fi |
 |---|---|---|---|

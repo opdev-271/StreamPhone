@@ -6,7 +6,7 @@ An old Android phone as a touch panel for your computer. It connects with a USB 
 
 > **1.4.0 is a beta.** The ready-made pages, the security themes (`cyber`, `redteam`, `blueteam`), pairing by typing the code and iPhone in the browser are new in it and still being tried out. The latest stable version is [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); the beta is on the [releases page](https://github.com/opdev-271/StreamPhone/releases) as a pre-release.
 
-![A page of buttons](docs/stream-page-en.png)
+![The home page on the phone](docs/14-home-en.png)
 
 What it does:
 
@@ -19,7 +19,14 @@ What it does:
 - **Editor** on the PC: drag-and-drop layout with a live preview of the phone.
 - **Languages**: English, Czech, Slovak, German, Polish, Spanish and French.
 
-![Claude Code sessions with a permission request](docs/ai-page-en.png)
+| | |
+|---|---|
+| ![A ready-made page: video editing for Premiere Pro](docs/14-premiere-en.png) | ![A ready-made page: streaming](docs/14-stream-en.png) |
+| A ready-made page: video editing for Premiere Pro | A ready-made page: streaming |
+| ![The cyber look, one of the three security themes](docs/14-cyber-en.png) | ![The editor on the PC with the gallery of ready-made pages](docs/14-gallery-en.png) |
+| The cyber look, one of the three security themes | The editor on the PC with the gallery of ready-made pages |
+
+![A Claude Code session asking for permission](docs/14-ai-en.png)
 
 | Computer | Phone | Cable | Wi-Fi |
 |---|---|---|---|
