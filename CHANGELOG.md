@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org/). Each version has a `vX.Y.Z` tag on GitHub; releases come with the Windows installer and the Android app.
 
+## 1.4.1 (beta) – 2026-11-29
+
+- **Computer on a network cable, phone on Wi-Fi.** The agent now listens on every private address of the computer (one per adapter: cable, Wi-Fi) instead of only the one it reaches the internet through, and still works when the computer has no internet at all. With several addresses, the Connection tab lets you choose which one the QR code leads to.
+- **The phone finds the computer by itself.** The Android app lists the StreamPhone computers it sees on the network; tap one and confirm the question that pops up on the computer. No QR code, no typing. In a browser (iPhone), the unpaired screen has a button that asks the computer the same way. One question at a time, and an address that was turned down has to wait a minute.
+- **Windows firewall.** The Connection tab shows when no firewall rule lets phones in and adds one on request (Windows asks for administrator rights). The rule admits private addresses only, to the dashboard's port only, on every kind of network: a cabled computer is often on a network Windows calls public, where the rule Windows offers by itself does not apply.
+
 ## 1.4.0 (beta) – 2026-11-27
 
 - **Ready-made pages.** The + next to the pages in the editor opens a gallery: video editing for Premiere Pro and DaVinci Resolve, After Effects, streaming, coding, Teams meetings, music, gaming and a computer overview, or an empty page. An added page is an ordinary page: every key and widget on it can be changed.

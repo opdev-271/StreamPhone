@@ -8,6 +8,7 @@ mod adb;
 mod cli;
 mod config;
 mod discord;
+mod discovery;
 mod editor;
 mod http;
 mod hub;
@@ -104,37 +105,48 @@ pub fn run_cli(args: &[String]) -> bool {
 }
 
 /// Offers the dashboard on the local network while Wi-Fi is switched on in
-/// the config. It listens on the PC's private address only, never on every
-/// interface, and follows the address when the network changes.
+/// the config. It listens on the PC's private addresses only (one per network
+/// adapter: cable, Wi-Fi), never on every interface, and follows them when the
+/// network changes.
 async fn wifi(app: Arc<App>) {
-    let mut serving: Option<(Ipv4Addr, tokio::task::JoinHandle<()>)> = None;
-    let mut complained = false;
+    let mut serving: std::collections::HashMap<Ipv4Addr, tokio::task::JoinHandle<()>> = Default::default();
+    let mut complained: std::collections::HashSet<Ipv4Addr> = Default::default();
     loop {
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-        let wanted = if app.config.read().unwrap().wireless() { pairing::lan_ip() } else { None };
-        if serving.as_ref().map(|s| s.0) == wanted {
-            continue;
-        }
-        if let Some((ip, task)) = serving.take() {
-            task.abort();
-            tracing::info!("Wi-Fi: no longer listening on {ip}");
-        }
-        let Some(ip) = wanted else { continue };
-        match tokio::net::TcpListener::bind(SocketAddr::from((ip, app.port))).await {
-            Ok(listener) => {
-                tracing::info!("Wi-Fi: http://{ip}:{}/ (paired phones only)", app.port);
-                complained = false;
-                let router = server::router(app.clone());
-                let task = tokio::spawn(async move {
-                    let _ = axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>()).await;
-                });
-                serving = Some((ip, task));
+        let wireless = app.config.read().unwrap().wireless();
+        // Listing the adapters asks the system; keep it off the async threads.
+        let wanted = if wireless { tokio::task::spawn_blocking(pairing::lan_ips).await.unwrap_or_default() } else { Vec::new() };
+
+        serving.retain(|ip, task| {
+            let keep = wanted.contains(ip);
+            if !keep {
+                task.abort();
+                tracing::info!("Wi-Fi: no longer listening on {ip}");
             }
-            Err(err) if !complained => {
-                complained = true;
-                tracing::warn!("Wi-Fi: cannot listen on {ip}: {err}");
+            keep
+        });
+        complained.retain(|ip| wanted.contains(ip));
+
+        for ip in wanted {
+            if serving.contains_key(&ip) {
+                continue;
             }
-            Err(_) => {}
+            match tokio::net::TcpListener::bind(SocketAddr::from((ip, app.port))).await {
+                Ok(listener) => {
+                    tracing::info!("Wi-Fi: http://{ip}:{}/ (paired phones only)", app.port);
+                    complained.remove(&ip);
+                    let router = server::router(app.clone());
+                    let task = tokio::spawn(async move {
+                        let _ = axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>()).await;
+                    });
+                    serving.insert(ip, task);
+                }
+                Err(err) => {
+                    if complained.insert(ip) {
+                        tracing::warn!("Wi-Fi: cannot listen on {ip}: {err}");
+                    }
+                }
+            }
         }
     }
 }
@@ -204,6 +216,7 @@ pub async fn serve(options: Options, ready: Option<tokio::sync::oneshot::Sender<
     }
 
     tokio::spawn(wifi(app.clone()));
+    tokio::spawn(discovery::run(app.clone()));
 
     // Both ports are open: whoever started us may show the editor now.
     if let Some(ready) = ready {

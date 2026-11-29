@@ -2,7 +2,8 @@
 <resources>
     <string name="searching">Suche den Computer…</string>
     <string name="not_found">Computer nicht gefunden</string>
-    <string name="hint">Kopple das Telefon über WLAN: Öffne am Computer StreamPhone → Verbindung und scanne den QR-Code. Ohne WLAN schließe das Telefon per Kabel an (USB-Debugging aktiviert).</string>
+    <string name="hint">Öffne am Computer StreamPhone → Verbindung und schalte WLAN ein. Der Computer erscheint dann hier von selbst; du kannst auch seinen QR-Code scannen. Ohne WLAN nimm ein Kabel (USB-Debugging aktiviert).</string>
+    <string name="found_some">Tippe auf deinen Computer</string>
     <string name="scan">QR-Code scannen</string>
     <string name="type">Adresse eingeben</string>
     <string name="retry">Erneut versuchen</string>

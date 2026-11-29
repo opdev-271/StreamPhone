@@ -439,6 +439,46 @@ const table: Table = {
     '<strong>Android:</strong> escanea el código en la aplicación StreamPhone. <strong>iPhone:</strong> escanéalo con la cámara; el panel se abre en Safari. Con <code>Compartir → Añadir a pantalla de inicio</code> se convierte en una aplicación a pantalla completa, que se empareja aparte, escribiendo el código.',
     "<strong>Android :</strong> scannez le code dans l'application StreamPhone. <strong>iPhone :</strong> scannez-le avec l'appareil photo ; le tableau de bord s'ouvre dans Safari. <code>Partager → Sur l'écran d'accueil</code> en fait une application plein écran, à associer séparément en saisissant le code.",
   ],
+
+  // Cable + Wi-Fi networks, the firewall (1.4.1)
+  'Počítač může být klidně na síťovém kabelu a telefon na Wi-Fi. Stačí, když jsou oba připojené ke stejnému routeru.': [
+    'The computer may well be on a network cable and the phone on Wi-Fi. They only have to be connected to the same router.',
+    'Počítač môže byť pokojne na sieťovom kábli a telefón na Wi-Fi. Stačí, keď sú oba pripojené k rovnakému routeru.',
+    'Der Computer kann ruhig am Netzwerkkabel hängen und das Telefon im WLAN sein. Beide müssen nur am selben Router angeschlossen sein.',
+    'Komputer może być podłączony kablem sieciowym, a telefon przez Wi-Fi. Wystarczy, że oba są podłączone do tego samego routera.',
+    'El ordenador puede estar conectado por cable de red y el teléfono por Wi-Fi. Basta con que ambos estén conectados al mismo router.',
+    "L'ordinateur peut très bien être sur un câble réseau et le téléphone en Wi-Fi. Il suffit qu'ils soient reliés au même routeur.",
+  ],
+  'Síť počítače': ["Computer's network", 'Sieť počítača', 'Netzwerk des Computers', 'Sieć komputera', 'Red del ordenador', "Réseau de l'ordinateur"],
+  'Počítač je ve více sítích. Když se telefon nepřipojí, zkus jinou adresu: má začínat stejně jako adresa telefonu.': [
+    "The computer is on several networks. If the phone does not connect, try another address: it should start the same way as the phone's address.",
+    'Počítač je vo viacerých sieťach. Keď sa telefón nepripojí, skús inú adresu: má sa začínať rovnako ako adresa telefónu.',
+    'Der Computer ist in mehreren Netzwerken. Wenn sich das Telefon nicht verbindet, probiere eine andere Adresse: Sie sollte gleich beginnen wie die Adresse des Telefons.',
+    'Komputer jest w kilku sieciach. Jeśli telefon się nie łączy, wypróbuj inny adres: powinien zaczynać się tak samo jak adres telefonu.',
+    'El ordenador está en varias redes. Si el teléfono no se conecta, prueba otra dirección: debe empezar igual que la dirección del teléfono.',
+    "L'ordinateur est sur plusieurs réseaux. Si le téléphone ne se connecte pas, essayez une autre adresse : elle doit commencer comme celle du téléphone.",
+  ],
+  'Firewall Windows může telefon blokovat': ['The Windows firewall may be blocking the phone', 'Firewall Windows môže telefón blokovať', 'Die Windows-Firewall blockiert möglicherweise das Telefon', 'Zapora systemu Windows może blokować telefon', 'El firewall de Windows puede estar bloqueando el teléfono', 'Le pare-feu Windows bloque peut-être le téléphone'],
+  'Windows se zeptá na oprávnění správce.': ['Windows will ask for administrator rights.', 'Windows si vypýta oprávnenie správcu.', 'Windows fragt nach Administratorrechten.', 'System Windows poprosi o uprawnienia administratora.', 'Windows pedirá permisos de administrador.', "Windows demandera les droits d'administrateur."],
+  'Povolit ve firewallu': ['Allow in the firewall', 'Povoliť vo firewalle', 'In der Firewall zulassen', 'Zezwól w zaporze', 'Permitir en el firewall', 'Autoriser dans le pare-feu'],
+  'Týká se to hlavně počítače na kabelu, kde Windows síť často vede jako veřejnou. Pravidlo pustí dovnitř jen zařízení z místní sítě a jen na port dashboardu.': [
+    "This mostly concerns a computer on a cable, where Windows often treats the network as public. The rule lets in devices from the local network only, and only to the dashboard's port.",
+    'Týka sa to hlavne počítača na kábli, kde Windows sieť často vedie ako verejnú. Pravidlo pustí dnu len zariadenia z miestnej siete a len na port dashboardu.',
+    'Das betrifft vor allem Computer am Kabel, wo Windows das Netzwerk oft als öffentlich führt. Die Regel lässt nur Geräte aus dem lokalen Netzwerk herein und nur zum Port des Dashboards.',
+    'Dotyczy to głównie komputera na kablu, gdzie Windows często traktuje sieć jako publiczną. Reguła wpuszcza tylko urządzenia z sieci lokalnej i tylko na port pulpitu.',
+    'Afecta sobre todo a un ordenador por cable, donde Windows suele tratar la red como pública. La regla deja entrar solo a dispositivos de la red local y solo al puerto del panel.',
+    "Cela concerne surtout un ordinateur câblé, dont Windows considère souvent le réseau comme public. La règle ne laisse entrer que les appareils du réseau local, et seulement vers le port du tableau de bord.",
+  ],
+  'Firewall Windows': ['Windows firewall', 'Firewall Windows', 'Windows-Firewall', 'Zapora systemu Windows', 'Firewall de Windows', 'Pare-feu Windows'],
+  'povoleno': ['allowed', 'povolené', 'zugelassen', 'dozwolone', 'permitido', 'autorisé'],
+  '<strong>Bez kódu:</strong> aplikace pro Android najde tento počítač v síti sama. Klepni v ní na jeho jméno a tady na počítači potvrď otázku, která vyskočí.': [
+    '<strong>Without a code:</strong> the Android app finds this computer on the network by itself. Tap its name there, then confirm the question that pops up here on the computer.',
+    '<strong>Bez kódu:</strong> aplikácia pre Android nájde tento počítač v sieti sama. Ťukni v nej na jeho meno a tu na počítači potvrď otázku, ktorá vyskočí.',
+    '<strong>Ohne Code:</strong> Die Android-App findet diesen Computer im Netzwerk von selbst. Tippe dort auf seinen Namen und bestätige hier am Computer die Frage, die erscheint.',
+    '<strong>Bez kodu:</strong> aplikacja na Androida sama znajdzie ten komputer w sieci. Dotknij w niej jego nazwy, a tutaj na komputerze potwierdź pytanie, które się pojawi.',
+    '<strong>Sin código:</strong> la aplicación de Android encuentra este ordenador en la red por sí sola. Toca su nombre allí y confirma aquí, en el ordenador, la pregunta que aparece.',
+    "<strong>Sans code :</strong> l'application Android trouve cet ordinateur sur le réseau toute seule. Touchez-y son nom, puis confirmez ici, sur l'ordinateur, la question qui s'affiche.",
+  ],
 };
 
 export const t = translator(table);

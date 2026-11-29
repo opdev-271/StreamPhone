@@ -97,6 +97,29 @@ pub fn lan_ip() -> Option<Ipv4Addr> {
     }
 }
 
+/// Every private address of this PC, the one the system routes through
+/// first. A PC on a network cable, on Wi-Fi, or on both has one per adapter;
+/// one without a way out to the internet has no "first" but is still reachable.
+pub fn lan_ips() -> Vec<Ipv4Addr> {
+    let mut found: Vec<Ipv4Addr> = Vec::new();
+    let networks = sysinfo::Networks::new_with_refreshed_list();
+    for (_, adapter) in &networks {
+        for network in adapter.ip_networks() {
+            if let IpAddr::V4(ip) = network.addr {
+                if ip.is_private() && !found.contains(&ip) {
+                    found.push(ip);
+                }
+            }
+        }
+    }
+    found.sort();
+    if let Some(first) = lan_ip() {
+        found.retain(|ip| *ip != first);
+        found.insert(0, first);
+    }
+    found
+}
+
 impl Pairing {
     pub fn new(config_dir: &std::path::Path) -> Self {
         let path = config_dir.join("devices.json");
@@ -147,10 +170,9 @@ impl Pairing {
     }
 
     fn add(&self, name: &str) -> Device {
-        let name: String = name.chars().filter(|c| !c.is_control()).take(60).collect();
         let device = Device {
             id: hex(&random_bytes::<8>()),
-            name: if name.trim().is_empty() { "Telefon".to_owned() } else { name.trim().to_owned() },
+            name: clean_name(name),
             secret: hex(&random_bytes::<32>()),
             created: SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64),
         };
@@ -221,9 +243,45 @@ impl Drop for Slot {
 type Sink = SplitSink<WebSocket, Message>;
 type Stream = SplitStream<WebSocket>;
 
-/// Lets a phone on the network in: asks it to prove a pairing, or to pair now
-/// with the code from the QR. Returns the device id once it is in.
-pub async fn admit(app: &App, tx: &mut Sink, rx: &mut Stream) -> Option<String> {
+/// One question on the PC's screen at a time, and a pause for an address that
+/// was turned down: nobody on the network can bury the PC in questions.
+static ASKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static TURNED_DOWN: Mutex<Vec<(IpAddr, Instant)>> = Mutex::new(Vec::new());
+const PAUSE_AFTER_NO: Duration = Duration::from_secs(60);
+
+fn turned_down(peer: IpAddr) -> bool {
+    let mut list = TURNED_DOWN.lock().unwrap();
+    list.retain(|(_, when)| when.elapsed() < PAUSE_AFTER_NO);
+    list.iter().any(|(ip, _)| *ip == peer)
+}
+
+/// A name a phone gave for itself, made safe to show and to store.
+fn clean_name(name: &str) -> String {
+    let name: String = name.chars().filter(|c| !c.is_control()).take(60).collect();
+    if name.trim().is_empty() { "Telefon".to_owned() } else { name.trim().to_owned() }
+}
+
+/// Asks the person at the PC whether this phone may connect. `None` when
+/// another question is already on the screen or this address was just refused.
+async fn ask(app: &App, peer: IpAddr, name: &str) -> Option<bool> {
+    use std::sync::atomic::Ordering::SeqCst;
+    if turned_down(peer) || ASKING.swap(true, SeqCst) {
+        return None;
+    }
+    let language = crate::lang::chosen(&app.config.read().unwrap());
+    let text = crate::lang::ask_text(language, name, &peer.to_string());
+    let answer = tokio::task::spawn_blocking(move || crate::platform::confirm("StreamPhone", &text)).await.unwrap_or(false);
+    ASKING.store(false, SeqCst);
+    if !answer {
+        TURNED_DOWN.lock().unwrap().push((peer, Instant::now()));
+    }
+    Some(answer)
+}
+
+/// Lets a phone on the network in: asks it to prove a pairing, to pair now
+/// with the code from the QR, or asks the person at the PC. Returns the device
+/// id once it is in.
+pub async fn admit(app: &App, peer: IpAddr, tx: &mut Sink, rx: &mut Stream) -> Option<String> {
     let nonce = hex(&random_bytes::<16>());
     let hello = json!({ "t": "hello", "auth": "required", "nonce": nonce });
     tx.send(Message::Text(hello.to_string().into())).await.ok()?;
@@ -249,6 +307,22 @@ pub async fn admit(app: &App, tx: &mut Sink, rx: &mut Stream) -> Option<String> 
                 return Some(device.id);
             }
             "code"
+        }
+        // No code at hand: the phone found the PC by itself and asks to be let in.
+        "ask" => {
+            let name = clean_name(field("name"));
+            let _ = tx.send(Message::Text(json!({ "t": "asking" }).to_string().into())).await;
+            match ask(app, peer, &name).await {
+                Some(true) => {
+                    let device = app.pairing.add(&name);
+                    tracing::info!("allowed a phone at the PC: {} ({peer})", device.name);
+                    let paired = json!({ "t": "paired", "device": device.id, "secret": device.secret });
+                    tx.send(Message::Text(paired.to_string().into())).await.ok()?;
+                    return Some(device.id);
+                }
+                Some(false) => "refused",
+                None => "busy",
+            }
         }
         _ => "unpaired",
     };

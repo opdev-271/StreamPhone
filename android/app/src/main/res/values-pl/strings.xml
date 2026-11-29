@@ -2,7 +2,8 @@
 <resources>
     <string name="searching">Szukam komputera…</string>
     <string name="not_found">Nie znaleziono komputera</string>
-    <string name="hint">Sparuj telefon przez Wi-Fi: na komputerze otwórz StreamPhone → Połączenie i zeskanuj kod QR. Bez Wi-Fi podłącz telefon kablem (z włączonym debugowaniem USB).</string>
+    <string name="hint">Na komputerze otwórz StreamPhone → Połączenie i włącz Wi-Fi. Komputer pojawi się tutaj sam; możesz też zeskanować jego kod QR. Bez Wi-Fi użyj kabla (z włączonym debugowaniem USB).</string>
+    <string name="found_some">Dotknij swojego komputera</string>
     <string name="scan">Zeskanuj kod QR</string>
     <string name="type">Wpisz adres</string>
     <string name="retry">Spróbuj ponownie</string>

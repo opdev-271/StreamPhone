@@ -29,6 +29,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/event", post(event))
         .route("/api/info", get(info))
         .route("/api/pairing", get(pairing_info).post(pairing_renew))
+        .route("/api/firewall", post(open_firewall))
         .route("/api/devices", get(devices))
         .route("/api/devices/{id}", axum::routing::delete(forget_device))
         .route("/api/assets", get(list_assets))
@@ -123,18 +124,55 @@ async fn info(State(app): State<Arc<App>>) -> Response {
 /// What the phone needs to pair over Wi-Fi: the address and a one-time code,
 /// also as a QR code. Served on the PC-only port, so the code is only ever
 /// shown on the PC's own screen.
-async fn pairing_info(State(app): State<Arc<App>>) -> Response {
+///
+/// A PC with several adapters (cable and Wi-Fi) has several addresses; the QR
+/// code carries the one asked for with `?address=`, else the one the system
+/// routes through.
+async fn pairing_info(State(app): State<Arc<App>>, Query(query): Query<PairingQuery>) -> Response {
     let enabled = app.config.read().unwrap().wireless();
-    let address = crate::pairing::lan_ip();
+    let port = app.port;
+    let (addresses, firewall) = tokio::task::spawn_blocking(move || (crate::pairing::lan_ips(), crate::platform::firewall_open(port)))
+        .await
+        .unwrap_or_default();
+    let address = query.address.and_then(|asked| addresses.iter().copied().find(|ip| ip.to_string() == asked)).or(addresses.first().copied());
     let (code, seconds) = app.pairing.code();
     let url = address.map(|ip| format!("http://{ip}:{}/#pair={code}", app.port));
     let qr = url.as_deref().filter(|_| enabled).and_then(crate::pairing::qr_svg);
-    Json(json!({ "enabled": enabled, "address": address, "port": app.port, "code": code, "seconds": seconds, "url": url, "qr": qr })).into_response()
+    Json(json!({
+        "enabled": enabled,
+        "address": address,
+        "addresses": addresses,
+        "port": app.port,
+        "code": code,
+        "seconds": seconds,
+        "url": url,
+        "qr": qr,
+        // true: the port is allowed in; false: no rule of ours; null: not Windows.
+        "firewall": firewall,
+    }))
+    .into_response()
 }
 
-async fn pairing_renew(State(app): State<Arc<App>>) -> Response {
+#[derive(serde::Deserialize)]
+struct PairingQuery {
+    address: Option<String>,
+}
+
+async fn pairing_renew(State(app): State<Arc<App>>, query: Query<PairingQuery>) -> Response {
     app.pairing.renew_code();
-    pairing_info(State(app)).await
+    pairing_info(State(app), query).await
+}
+
+/// Lets phones on the local network through the Windows firewall to the
+/// dashboard's port. Windows asks the person at the PC for administrator
+/// rights; nothing happens without their yes.
+async fn open_firewall(State(app): State<Arc<App>>) -> Response {
+    let port = app.port;
+    match tokio::task::spawn_blocking(move || crate::platform::open_firewall(port)).await {
+        Ok(Ok(())) => Json(json!({ "ok": true })).into_response(),
+        Ok(Err(err)) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()).into_response(),
+        Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()).into_response(),
+    }
 }
 
 async fn devices(State(app): State<Arc<App>>) -> Response {

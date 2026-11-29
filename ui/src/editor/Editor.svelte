@@ -250,14 +250,27 @@
 
   // ---- connection: USB and Wi-Fi --------------------------------------------
 
-  type PairingInfo = { enabled: boolean; address: string | null; port: number; code: string; seconds: number; url: string | null; qr: string | null };
+  type PairingInfo = { addresses?: string[]; firewall?: boolean | null; enabled: boolean; address: string | null; port: number; code: string; seconds: number; url: string | null; qr: string | null };
   type Paired = { id: string; name: string; created: number };
   let pairing = $state<PairingInfo | null>(null);
   let paired = $state<Paired[]>([]);
 
+  /** Which of the PC's addresses the QR code leads to; empty = the system's choice. */
+  let network = $state('');
+
+  async function allowFirewall() {
+    try {
+      await api('/api/firewall', { method: 'POST' });
+    } catch {
+      /* declined, or not Windows: the row keeps saying so */
+    }
+    loadLink();
+  }
+
   async function loadLink(renew = false) {
     try {
-      pairing = await (await api('/api/pairing', renew ? { method: 'POST' } : undefined)).json();
+      const query = network ? `?address=${encodeURIComponent(network)}` : '';
+      pairing = await (await api(`/api/pairing${query}`, renew ? { method: 'POST' } : undefined)).json();
       paired = await (await api('/api/devices')).json();
     } catch {
       /* the status line already says the agent is unreachable */
@@ -1245,6 +1258,7 @@
           <h2>{t('Připojení')}</h2>
           <h3>{t('Přes Wi-Fi')} <span class="badge">{t('Doporučeno')}</span></h3>
           <p class="hint first">{@html t('Nejjednodušší cesta: na telefonu není potřeba nic nastavovat ani nic připojovat. Stačí, aby byl ve stejné síti jako počítač.')}</p>
+          <p class="hint first">{@html t('Počítač může být klidně na síťovém kabelu a telefon na Wi-Fi. Stačí, když jsou oba připojené ke stejnému routeru.')}</p>
           <label class="row">
             <span>{t('Povolit Wi-Fi')}</span>
             <input type="checkbox" checked={cfg.wireless === true} onchange={(e) => (cfg!.wireless = on(e))} />
@@ -1253,6 +1267,23 @@
             {#if pairing?.address && pairing.qr}
               <div class="qr">{@html pairing.qr}</div>
               <p class="hint center">{@html t('Naskenuj fotoaparátem telefonu. Telefon musí být ve stejné síti jako počítač.')}</p>
+              {#if (pairing.addresses?.length ?? 0) > 1}
+                <label class="row">
+                  <span>{t('Síť počítače')}</span>
+                  <select
+                    value={pairing.address}
+                    onchange={(e) => {
+                      network = str(e);
+                      loadLink();
+                    }}
+                  >
+                    {#each pairing.addresses ?? [] as ip (ip)}
+                      <option value={ip}>{ip}</option>
+                    {/each}
+                  </select>
+                </label>
+                <p class="hint first">{@html t('Počítač je ve více sítích. Když se telefon nepřipojí, zkus jinou adresu: má začínat stejně jako adresa telefonu.')}</p>
+              {/if}
               <label class="row">
                 <span>{t('Kód')}</span>
                 <input class="wide code big" style="margin-left:0" type="text" readonly value={pairing.code ?? ''} />
@@ -1271,7 +1302,21 @@
               <p class="hint">{@html t('Připravuji kód…')}</p>
             {/if}
 
+            <p class="hint">{@html t('<strong>Bez kódu:</strong> aplikace pro Android najde tento počítač v síti sama. Klepni v ní na jeho jméno a tady na počítači potvrď otázku, která vyskočí.')}</p>
             <p class="hint">{@html t('<strong>Android:</strong> naskenuj kód v aplikaci StreamPhone. <strong>iPhone:</strong> naskenuj ho fotoaparátem, dashboard se otevře v Safari. Přes <code>Sdílet → Přidat na plochu</code> z něj uděláš aplikaci přes celou obrazovku; ta se páruje zvlášť, opsáním kódu.')}</p>
+
+            {#if pairing?.firewall === false}
+              <div class="row">
+                <span style="flex:1">{t('Firewall Windows může telefon blokovat')}</span>
+                <button class="btn" title={t('Windows se zeptá na oprávnění správce.')} onclick={allowFirewall}>{t('Povolit ve firewallu')}</button>
+              </div>
+              <p class="hint first">{@html t('Týká se to hlavně počítače na kabelu, kde Windows síť často vede jako veřejnou. Pravidlo pustí dovnitř jen zařízení z místní sítě a jen na port dashboardu.')}</p>
+            {:else if pairing?.firewall}
+              <div class="row">
+                <span style="flex:1">{t('Firewall Windows')}</span>
+                <output style="flex:none;color:#30d158">{t('povoleno')}</output>
+              </div>
+            {/if}
 
             <h3>{t('Spárované telefony')}</h3>
             {#each paired as device (device.id)}

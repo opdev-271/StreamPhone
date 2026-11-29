@@ -44,3 +44,17 @@ pub fn lock() -> Result<()> {
 pub fn display_off() -> Result<()> {
     bail!("turning the display off is not supported on this platform yet")
 }
+
+/// Nobody can be asked here, so nobody is let in this way.
+pub fn confirm(_title: &str, _text: &str) -> bool {
+    false
+}
+
+/// The firewall is only handled on Windows.
+pub fn firewall_open(_port: u16) -> Option<bool> {
+    None
+}
+
+pub fn open_firewall(_port: u16) -> Result<()> {
+    Err(anyhow::anyhow!("not supported on this system"))
+}

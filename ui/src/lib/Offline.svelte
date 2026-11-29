@@ -29,6 +29,9 @@
       <a class="go" href={conn.appLink}>{t('Otevřít v aplikaci')}</a>
       <button onclick={() => conn.useBrowser()}>{t('Pokračovat v prohlížeči')}</button>
     </div>
+  {:else if conn.asking}
+    <div class="hint"><span class="pulse"></span>{t('Potvrď připojení na počítači…')}</div>
+    <div class="how">{t('Na obrazovce počítače se objevila otázka. Klikni v ní na Ano.')}</div>
   {:else if conn.status === 'unpaired'}
     <div class="hint"><span class="pulse stop"></span>{t('Telefon není spárovaný')}</div>
     <div class="how">{t('Na počítači otevři editor StreamPhone, záložku Připojení, a naskenuj QR kód.')}</div>
@@ -36,8 +39,15 @@
       <input type="text" maxlength="12" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder={t('Nebo opiš kód')} bind:value={code} />
       <button class="go" type="submit" disabled={code.trim().length < 4}>{t('Spárovat')}</button>
     </form>
+    <div class="choice">
+      <button onclick={() => conn.ask()}>{t('Požádat počítač o povolení')}</button>
+    </div>
     {#if conn.codeRefused}
       <div class="how bad">{t('Kód neplatí nebo už vypršel.')}</div>
+    {:else if conn.askResult === 'refused'}
+      <div class="how bad">{t('Na počítači bylo připojení odmítnuto.')}</div>
+    {:else if conn.askResult === 'busy'}
+      <div class="how bad">{t('Počítač teď žádost nepřijal. Zkus to za minutu znovu.')}</div>
     {/if}
   {:else}
     <div class="hint"><span class="pulse"></span>{t('Čekám na počítač…')}</div>
@@ -89,6 +99,9 @@
     text-align: center;
     color: var(--dim);
     font-size: 3.2vmin;
+  }
+  .choice + .choice {
+    margin-top: 2vmin;
   }
   .choice {
     margin-top: 4vmin;

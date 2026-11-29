@@ -252,6 +252,28 @@ pub fn display_off() -> Result<()> {
     Ok(())
 }
 
+/// A yes/no question on the Mac's screen; "No" is the default.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn confirm(title: &str, text: &str) -> bool {
+    let script = format!(
+        "display dialog {} with title {} buttons {{\"No\", \"Yes\"}} default button \"No\" with icon note",
+        quoted(text),
+        quoted(title)
+    );
+    osascript(&[&script]).is_ok_and(|answer| answer.contains("Yes"))
+}
+
+/// The firewall is only handled on Windows.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn firewall_open(_port: u16) -> Option<bool> {
+    None
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn open_firewall(_port: u16) -> Result<()> {
+    Err(anyhow::anyhow!("not supported on this system"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

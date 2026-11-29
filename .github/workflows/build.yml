@@ -1,0 +1,82 @@
+# Builds and tests the computer's side: the agent and the Windows installer.
+# The result is attached to the run as files; publishing a release stays a
+# manual step.
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Interface
+        working-directory: ui
+        run: |
+          npm ci
+          npm run check
+          npm run build
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Agent tests
+        run: cargo test -p streamphone-agent
+
+      - name: Agent lint
+        run: cargo clippy -p streamphone-agent --release
+
+      - name: Agent
+        run: cargo build --release -p streamphone-agent
+
+      - name: Installer
+        shell: bash
+        run: |
+          mkdir -p crates/app/bin
+          cp target/release/streamphone-agent.exe crates/app/bin/streamphone-agent-x86_64-pc-windows-msvc.exe
+          cd crates/app
+          npx --yes @tauri-apps/cli@2 build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          if-no-files-found: error
+          path: |
+            target/release/bundle/nsis/*-setup.exe
+            target/release/streamphone-agent.exe
+
+  # The Mac side has no machine of its own to be tried on; at least it must
+  # compile and pass its tests.
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Interface
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Agent tests
+        run: cargo test -p streamphone-agent

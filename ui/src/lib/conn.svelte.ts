@@ -70,6 +70,22 @@ class Connection {
   /** The typed code was wrong, used or too old. */
   codeRefused = $state(false);
 
+  /** Waiting for the person at the PC to answer the question on its screen. */
+  asking = $state(false);
+  /** How the last request ended: turned down, or the PC was busy with another. */
+  askResult = $state<'refused' | 'busy' | null>(null);
+  // `…/#ask`: the Android app found this PC by itself and opens it this way.
+  private wantAsk = /[#&]ask\b/.test(location.hash);
+
+  /** Pair without a code: the PC shows a question, somebody there says yes. */
+  ask() {
+    this.wantAsk = true;
+    this.askResult = null;
+    this.status = 'connecting';
+    clearTimeout(this.retry);
+    if (!this.ws) this.open();
+  }
+
   /**
    * Pair with the code shown on the PC. For where the QR link cannot reach:
    * an iPhone's home-screen app keeps its own storage, apart from Safari's.
@@ -134,6 +150,13 @@ class Connection {
           const code = this.typed ?? pairCode();
           // A typed code wins over an old pairing the PC may have forgotten.
           if (this.typed) this.send({ t: 'pair', code: this.typed, name: deviceName() });
+          else if (this.wantAsk && !pairing) {
+            // Asked once; a refusal must not turn into a question every few seconds.
+            this.wantAsk = false;
+            this.asking = true;
+            this.status = 'unpaired';
+            this.send({ t: 'ask', name: deviceName() });
+          }
           else if (pairing) this.send({ t: 'auth', device: pairing.device, proof: hmacSha256Hex(pairing.secret, String(msg.nonce)) });
           else if (code && outsideApp && !this.stayHere) {
             refused = true;
@@ -152,6 +175,7 @@ class Connection {
           writePairing({ device: msg.device, secret: msg.secret });
           this.appLink = null;
           this.typed = null;
+          this.asking = false;
           // The code is spent; keep it out of the address and the history.
           history.replaceState(null, '', location.pathname + location.search);
           break;
@@ -162,6 +186,10 @@ class Connection {
           if (this.typed) {
             this.typed = null;
             this.codeRefused = true;
+          }
+          if (this.asking) {
+            this.asking = false;
+            this.askResult = msg.reason === 'refused' ? 'refused' : 'busy';
           }
           this.status = 'unpaired';
           break;
@@ -194,6 +222,7 @@ class Connection {
     ws.onclose = () => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.asking = false;
       this.welcomed = false;
       if (!refused) this.status = 'offline';
       for (const done of this.pending.values()) done({ ok: false, error: 'offline' });

@@ -30,6 +30,23 @@ const NAMES: &[(&str, [&str; 6])] = &[
     ("Display off", ["Vypnout displej", "Vypnúť displej", "Bildschirm aus", "Wyłącz ekran", "Apagar pantalla", "Éteindre l'écran"]),
 ];
 
+/// The question on the PC's screen when a phone asks to connect, in the
+/// order of `LANGUAGES`. `{name}` and `{ip}` are filled in.
+const ASK: [&str; 7] = [
+    "The phone \"{name}\" ({ip}) wants to connect to this computer.\n\nAllow it? It will be able to press the buttons of your dashboard.",
+    "Telefon „{name}“ ({ip}) se chce připojit k tomuto počítači.\n\nPovolit? Bude moci mačkat tlačítka tvého dashboardu.",
+    "Telefón „{name}“ ({ip}) sa chce pripojiť k tomuto počítaču.\n\nPovoliť? Bude môcť stláčať tlačidlá tvojho dashboardu.",
+    "Das Telefon „{name}“ ({ip}) möchte sich mit diesem Computer verbinden.\n\nZulassen? Es kann dann die Tasten deines Dashboards drücken.",
+    "Telefon „{name}” ({ip}) chce połączyć się z tym komputerem.\n\nZezwolić? Będzie mógł naciskać przyciski twojego pulpitu.",
+    "El teléfono «{name}» ({ip}) quiere conectarse a este ordenador.\n\n¿Permitirlo? Podrá pulsar los botones de tu panel.",
+    "Le téléphone « {name} » ({ip}) veut se connecter à cet ordinateur.\n\nL'autoriser ? Il pourra appuyer sur les boutons de votre tableau de bord.",
+];
+
+pub fn ask_text(language: &str, name: &str, ip: &str) -> String {
+    let column = LANGUAGES.iter().position(|known| *known == language).unwrap_or(0);
+    ASK[column].replace("{name}", name).replace("{ip}", ip)
+}
+
 /// The supported language for a code like `cs-CZ` or `de_AT`, if there is one.
 pub fn supported(code: &str) -> Option<&'static str> {
     let short = code.split(['-', '_']).next().unwrap_or("").to_ascii_lowercase();

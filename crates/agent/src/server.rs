@@ -68,19 +68,20 @@ async fn ws_upgrade(
     if !allowed {
         return StatusCode::FORBIDDEN.into_response();
     }
-    ws.on_upgrade(move |socket| client(socket, app, remote))
+    ws.on_upgrade(move |socket| client(socket, app, remote.then_some(peer.ip())))
 }
 
-async fn client(socket: WebSocket, app: Arc<App>, remote: bool) {
+/// `remote` is the address of a phone on the network; none for this machine.
+async fn client(socket: WebSocket, app: Arc<App>, remote: Option<std::net::IpAddr>) {
     let (mut tx, mut rx) = socket.split();
     let mut bus = app.hub.listen();
     let mut topics: HashSet<String> = HashSet::new();
 
     // A phone on Wi-Fi has to prove it is paired before it gets anything.
-    let device = if remote {
+    let device = if let Some(peer) = remote {
         // Each waiting handshake holds a connection for up to 20 seconds.
         let Some(_slot) = crate::pairing::Slot::take() else { return };
-        match crate::pairing::admit(&app, &mut tx, &mut rx).await {
+        match crate::pairing::admit(&app, peer, &mut tx, &mut rx).await {
             Some(device) => Some(device),
             None => return,
         }

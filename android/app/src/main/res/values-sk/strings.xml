@@ -2,7 +2,8 @@
 <resources>
     <string name="searching">Hľadám počítač…</string>
     <string name="not_found">Počítač sa nenašiel</string>
-    <string name="hint">Spáruj telefón cez Wi-Fi: na počítači otvor StreamPhone → Pripojenie a naskenuj QR kód. Bez Wi-Fi pripoj telefón káblom (so zapnutým ladením USB).</string>
+    <string name="hint">Na počítači otvor StreamPhone → Pripojenie a zapni Wi-Fi. Počítač sa tu potom objaví sám; môžeš tiež naskenovať jeho QR kód. Bez Wi-Fi použi kábel (so zapnutým ladením USB).</string>
+    <string name="found_some">Ťukni na svoj počítač</string>
     <string name="scan">Naskenovať QR kód</string>
     <string name="type">Zadať adresu</string>
     <string name="retry">Skúsiť znova</string>

@@ -2,7 +2,8 @@
 <resources>
     <string name="searching">Recherche de l\'ordinateur…</string>
     <string name="not_found">Ordinateur introuvable</string>
-    <string name="hint">Associez le téléphone en Wi-Fi : sur l\'ordinateur, ouvrez StreamPhone → Connexion et scannez le code QR. Sans Wi-Fi, branchez-le par câble (débogage USB activé).</string>
+    <string name="hint">Sur l\'ordinateur, ouvrez StreamPhone → Connexion et activez le Wi-Fi. L\'ordinateur apparaît alors ici tout seul ; vous pouvez aussi scanner son code QR. Sans Wi-Fi, utilisez un câble (débogage USB activé).</string>
+    <string name="found_some">Touchez votre ordinateur</string>
     <string name="scan">Scanner le code QR</string>
     <string name="type">Saisir l\'adresse</string>
     <string name="retry">Réessayer</string>

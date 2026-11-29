@@ -41,11 +41,17 @@ import com.google.zxing.integration.android.IntentResult;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.SocketTimeoutException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 
 /**
@@ -72,6 +78,8 @@ public class MainActivity extends Activity {
     private LinearLayout setup;
     private TextView status;
     private TextView crashed;
+    /** Computers that answered on the network, as buttons. */
+    private LinearLayout found;
     private Button forget;
     private SharedPreferences prefs;
 
@@ -243,18 +251,89 @@ public class MainActivity extends Activity {
                 }
             }
             final String base = found;
+            // Nothing known answered: look around the network, like a display
+            // app listing the screens it can see.
+            final Map<String, String> around = base == null ? lookAround() : new LinkedHashMap<>();
             main.post(() -> {
                 if (mine != search || isFinishing()) return;
+                listComputers(around);
                 if (base != null) {
                     show(base, base);
                 } else {
-                    status.setText(R.string.not_found);
+                    status.setText(around.isEmpty() ? R.string.not_found : R.string.found_some);
                     main.postDelayed(() -> {
                         if (mine == search && connected == null) findComputer();
                     }, 3000);
                 }
             });
         }).start();
+    }
+
+    /**
+     * Asks the local network who is a StreamPhone computer: one broadcast,
+     * every agent with Wi-Fi switched on answers with its name and port.
+     * Returns address ("http://192.168.0.10:47800/") to name.
+     */
+    private static Map<String, String> lookAround() {
+        Map<String, String> answers = new LinkedHashMap<>();
+        byte[] question = "StreamPhone?".getBytes(StandardCharsets.US_ASCII);
+        try (DatagramSocket socket = new DatagramSocket()) {
+            socket.setBroadcast(true);
+            socket.setSoTimeout(350);
+            List<String> targets = new ArrayList<>();
+            targets.add("255.255.255.255");
+            // The Android emulator sits behind its own little network; the PC
+            // it runs on is at this address, and no broadcast gets out.
+            if (android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish")) targets.add("10.0.2.2");
+            for (String target : targets) {
+                try {
+                    socket.send(new DatagramPacket(question, question.length, InetAddress.getByName(target), PORT));
+                } catch (Exception unreachable) {
+                    // No network of that kind: the other target may still work.
+                }
+            }
+            long until = System.currentTimeMillis() + 1400;
+            byte[] buffer = new byte[512];
+            while (System.currentTimeMillis() < until && answers.size() < 6) {
+                DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+                try {
+                    socket.receive(packet);
+                } catch (SocketTimeoutException quiet) {
+                    continue;
+                }
+                String host = packet.getAddress().getHostAddress();
+                if (host == null || !isLocal(host)) continue;
+                org.json.JSONObject answer = new org.json.JSONObject(new String(packet.getData(), 0, packet.getLength(), StandardCharsets.UTF_8));
+                if (answer.optInt("streamphone") != 1) continue;
+                int port = answer.optInt("port", PORT);
+                if (port < 1 || port > 65535) continue;
+                String name = answer.optString("name", host).replaceAll("\\p{Cntrl}", "");
+                answers.put("http://" + host + ":" + port + "/", name.length() > 40 ? name.substring(0, 40) : name);
+            }
+        } catch (Exception failed) {
+            // No network, or nobody answered properly: the list stays as it is.
+        }
+        return answers;
+    }
+
+    /** Shows the computers that answered; a tap asks that computer to let this phone in. */
+    private void listComputers(Map<String, String> computers) {
+        found.removeAllViews();
+        for (Map.Entry<String, String> computer : computers.entrySet()) {
+            final String base = computer.getKey();
+            String host = Uri.parse(base).getHost();
+            Button button = button(R.string.connect, 0xFF30D158, v -> {
+                prefs.edit().putString(KEY_WIFI, base).apply();
+                search++;
+                // The dashboard asks the PC; somebody there confirms it.
+                show(base, base + "#ask");
+            });
+            button.setText(computer.getValue() + "  ·  " + host);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.setMargins(0, 0, 0, dp(8));
+            found.addView(button, params);
+        }
+        found.setVisibility(computers.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     /** Whether a StreamPhone agent serves its dashboard at this address. */
@@ -486,6 +565,12 @@ public class MainActivity extends Activity {
         hint.setPadding(0, dp(12), 0, dp(18));
         hint.setMaxWidth(dp(520));
         box.addView(hint);
+
+        found = new LinearLayout(this);
+        found.setOrientation(LinearLayout.VERTICAL);
+        found.setGravity(Gravity.CENTER);
+        found.setVisibility(View.GONE);
+        box.addView(found);
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);

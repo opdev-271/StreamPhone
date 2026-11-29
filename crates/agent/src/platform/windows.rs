@@ -20,7 +20,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    PostMessageW, HWND_BROADCAST, SC_MONITORPOWER, SW_SHOWNORMAL, WM_SYSCOMMAND,
+    MessageBoxW, IDYES, MB_DEFBUTTON2, MB_ICONQUESTION, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, PostMessageW, HWND_BROADCAST, SC_MONITORPOWER, SW_HIDE, SW_SHOWNORMAL, WM_SYSCOMMAND,
 };
 
 use super::{expand_env, MediaCmd};
@@ -179,6 +179,54 @@ pub fn launch(target: &str, args: Option<&str>) -> Result<()> {
         Ok(())
     } else {
         Err(anyhow!("could not open \"{target}\" (code {})", result.0 as usize))
+    }
+}
+
+/// A yes/no question in front of everything else; "No" is the default, so a
+/// stray Enter does not let anybody in. Blocks until it is answered.
+pub fn confirm(title: &str, text: &str) -> bool {
+    let (title, text) = (HSTRING::from(title), HSTRING::from(text));
+    let style = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND;
+    unsafe { MessageBoxW(HWND::default(), &text, &title, style) == IDYES }
+}
+
+/// The name of the firewall rule for the dashboard's port.
+fn firewall_rule(port: u16) -> String {
+    format!("StreamPhone {port}")
+}
+
+/// Whether our firewall rule for the port exists. Looking needs no rights.
+pub fn firewall_open(port: u16) -> Option<bool> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let status = std::process::Command::new("netsh")
+        .args(["advfirewall", "firewall", "show", "rule", &format!("name={}", firewall_rule(port))])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .ok()?;
+    Some(status.success())
+}
+
+/// Adds the rules: TCP (the dashboard) and UDP (phones looking for the PC) to
+/// the dashboard's port, from private addresses only, on
+/// every kind of network. A cabled PC is often on a network Windows calls
+/// "public", where the rule Windows offers by itself does not apply. Needs
+/// administrator rights, so Windows asks (UAC) first.
+pub fn open_firewall(port: u16) -> Result<()> {
+    let rule = |protocol: &str| {
+        format!(
+            "netsh advfirewall firewall add rule name=\"{}\" dir=in action=allow protocol={protocol} localport={port} remoteip=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16 profile=any",
+            firewall_rule(port)
+        )
+    };
+    let args = HSTRING::from(format!("/c {} && {}", rule("TCP"), rule("UDP")));
+    let result = unsafe { ShellExecuteW(HWND::default(), w!("runas"), w!("cmd.exe"), &args, PCWSTR::null(), SW_HIDE) };
+    if result.0 as usize > 32 {
+        Ok(())
+    } else {
+        Err(anyhow!("the firewall rule was not added (code {})", result.0 as usize))
     }
 }
 
