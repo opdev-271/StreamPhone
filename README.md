@@ -6,7 +6,7 @@ An old Android phone as a touch panel for your computer. It connects with a USB 
 
 > **1.4 is a beta** (currently 1.4.1). The ready-made pages, the security themes (`cyber`, `redteam`, `blueteam`), pairing by typing the code and iPhone in the browser are new in it and still being tried out. The latest stable version is [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); the beta is on the [releases page](https://github.com/opdev-271/StreamPhone/releases) as a pre-release.
 
-![The home page on the phone](docs/14-home-en.png)
+![The home page on the phone](docs/141-home-en.png)
 
 What it does:
 
@@ -21,12 +21,12 @@ What it does:
 
 | | |
 |---|---|
-| ![A ready-made page: video editing for Premiere Pro](docs/14-premiere-en.png) | ![A ready-made page: streaming](docs/14-stream-en.png) |
+| ![A ready-made page: video editing for Premiere Pro](docs/141-premiere-en.png) | ![A ready-made page: streaming](docs/141-stream-en.png) |
 | A ready-made page: video editing for Premiere Pro | A ready-made page: streaming |
-| ![The cyber look, one of the three security themes](docs/14-cyber-en.png) | ![The editor on the PC with the gallery of ready-made pages](docs/14-gallery-en.png) |
+| ![The cyber look, one of the three security themes](docs/141-cyber-en.png) | ![The editor on the PC with the gallery of ready-made pages](docs/141-gallery-en.png) |
 | The cyber look, one of the three security themes | The editor on the PC with the gallery of ready-made pages |
 
-![A Claude Code session asking for permission](docs/14-ai-en.png)
+![A Claude Code session asking for permission](docs/141-ai-en.png)
 
 | Computer | Phone | Cable | Wi-Fi |
 |---|---|---|---|
