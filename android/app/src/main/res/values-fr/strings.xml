@@ -21,4 +21,5 @@
     <string name="scan_failed">Impossible d\'ouvrir le scanner. Saisissez l\'adresse.</string>
     <string name="crashed">L\'application s\'est fermée de façon inattendue. Touchez pour copier les détails.</string>
     <string name="crash_copied">Copié</string>
+    <string name="need_network">Autorisez l\'accès aux appareils du réseau local</string>
 </resources>

@@ -20,4 +20,5 @@
     <string name="scan_failed">Skener se nepodařilo otevřít. Zadej adresu ručně.</string>
     <string name="crashed">Aplikace se minule nečekaně zavřela. Klepnutím zkopíruješ podrobnosti.</string>
     <string name="crash_copied">Zkopírováno</string>
+    <string name="need_network">Povol přístup k zařízením v místní síti</string>
 </resources>

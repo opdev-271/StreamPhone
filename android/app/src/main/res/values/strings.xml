@@ -23,4 +23,5 @@
     <string name="scan_failed">Could not open the scanner. Enter the address instead.</string>
     <string name="crashed">The app closed unexpectedly last time. Tap to copy the details.</string>
     <string name="crash_copied">Copied</string>
+    <string name="need_network">Allow access to devices on the local network</string>
 </resources>

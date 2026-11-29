@@ -71,6 +71,9 @@ public class MainActivity extends Activity {
     /** Tells the dashboard it runs inside the app, so it does not offer to open the app. */
     private static final String AGENT_MARK = " StreamPhoneApp/";
     private static final int PORT = 47800;
+    /** Android 17+: without it every connection into the local network fails. */
+    private static final String LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK";
+    private static final int ASK_NETWORK = 7;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private FrameLayout root;
@@ -107,8 +110,21 @@ public class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
 
+        // Asked once at the start; "Try again" asks again after a no.
+        if (!mayUseNetwork()) requestPermissions(new String[] {LOCAL_NETWORK}, ASK_NETWORK);
         findComputer();
         open(getIntent());
+    }
+
+    /** Whether the app may talk to devices on the local network (always, before Android 17). */
+    private boolean mayUseNetwork() {
+        return android.os.Build.VERSION.SDK_INT < 37 || checkSelfPermission(LOCAL_NETWORK) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == ASK_NETWORK) findComputer();
     }
 
     /** The app is already running and a pairing link was opened from a QR reader or the browser. */
@@ -260,7 +276,7 @@ public class MainActivity extends Activity {
                 if (base != null) {
                     show(base, base);
                 } else {
-                    status.setText(around.isEmpty() ? R.string.not_found : R.string.found_some);
+                    status.setText(!mayUseNetwork() ? R.string.need_network : around.isEmpty() ? R.string.not_found : R.string.found_some);
                     main.postDelayed(() -> {
                         if (mine == search && connected == null) findComputer();
                     }, 3000);
@@ -290,6 +306,7 @@ public class MainActivity extends Activity {
                     socket.send(new DatagramPacket(question, question.length, InetAddress.getByName(target), PORT));
                 } catch (Exception unreachable) {
                     // No network of that kind: the other target may still work.
+                    android.util.Log.w("StreamPhone", "discovery: " + target + ": " + unreachable);
                 }
             }
             long until = System.currentTimeMillis() + 1400;
@@ -312,6 +329,7 @@ public class MainActivity extends Activity {
             }
         } catch (Exception failed) {
             // No network, or nobody answered properly: the list stays as it is.
+            android.util.Log.w("StreamPhone", "discovery failed: " + failed);
         }
         return answers;
     }
@@ -577,7 +595,10 @@ public class MainActivity extends Activity {
         row.setGravity(Gravity.CENTER);
         row.addView(button(R.string.scan, 0xFF0A84FF, v -> scan()));
         row.addView(button(R.string.type, 0xFF2C2C2E, v -> typeAddress()));
-        row.addView(button(R.string.retry, 0xFF2C2C2E, v -> findComputer()));
+        row.addView(button(R.string.retry, 0xFF2C2C2E, v -> {
+            if (!mayUseNetwork()) requestPermissions(new String[] {LOCAL_NETWORK}, ASK_NETWORK);
+            findComputer();
+        }));
         forget = button(R.string.forget, 0xFF2C2C2E, v -> {
             prefs.edit().remove(KEY_WIFI).apply();
             findComputer();

@@ -4,6 +4,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Android 17 and newer: reaching the PC on the local network (Wi-Fi) needs
+         this, and the person's yes. The cable (localhost) works without it. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- The camera is only used to scan the pairing QR code; a phone without one can type the address. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
