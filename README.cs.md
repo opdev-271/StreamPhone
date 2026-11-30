@@ -10,13 +10,15 @@ Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kab
 
 Co umí:
 
-- **Tlačítka** jako na stream decku: spouštění programů, klávesové zkratky, ovládání hudby a hlasitosti, zamknutí PC. Čtyři vzhledy, vlastní ikony, textové klávesy.
+- **Tlačítka** jako na stream decku: spouštění programů, klávesové zkratky, ovládání hudby a hlasitosti, zamknutí PC. 18 hotových sad tlačítek od pastelových po neonové, ozdoby, rámečky a tvary, asi 300 ikon a 70 log aplikací, vlastní ikony, textové klávesy, až 12 sloupců.
 - **Přehled**: hodiny, přehrávač s obalem alba, vytížení počítače, procesy s možností ukončení, kalendář.
 - **Práce**: časovač soustředění a seznam úkolů.
 - **AI nástroje**: relace Claude Code, Codexu a dalších, odpověď na žádost o povolení z telefonu, lokální modely v LM Studiu a Ollamě.
-- **Discord**: kdo je online na tvých serverech, co hraje a v jakém hlasovém kanálu sedí.
-- **Vzhled**: deset motivů, tapety, průhledné karty, vlastní písmo, noční režim.
-- **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu.
+- **Discord**: kdo z tvých přátel je online, co hraje a v jakém hlasovém kanálu sedí, přes vlastního bota nebo widget serveru.
+- **Vzhled**: 22 motivů, tapety, průhledné karty, vlastní písmo, noční režim.
+- **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu a galerie hotových stránek.
+- **Aktualizace**: obě aplikace samy hledají novou verzi na GitHubu; ve Windows ji editor nainstaluje jedním kliknutím.
+- **Jazyky**: angličtina, čeština, slovenština, němčina, polština, španělština a francouzština.
 
 | | |
 |---|---|
