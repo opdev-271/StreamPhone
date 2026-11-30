@@ -9,6 +9,7 @@ mod cli;
 mod config;
 mod discord;
 mod discovery;
+mod update;
 mod editor;
 mod http;
 mod hub;
@@ -49,6 +50,8 @@ pub struct App {
     pub discord: discord::Discord,
     /// Phones paired for Wi-Fi.
     pub pairing: pairing::Pairing,
+    /// A newer StreamPhone on GitHub, if there is one.
+    pub updates: update::Updates,
 }
 
 impl App {
@@ -167,6 +170,7 @@ pub async fn serve(options: Options, ready: Option<tokio::sync::oneshot::Sender<
         kick: Notify::new(),
         ai: ai::Ai::default(),
         discord: discord::Discord::default(),
+        updates: update::Updates::default(),
         pairing: pairing::Pairing::new(options.config.parent().unwrap_or(std::path::Path::new("."))),
         tools: tools::Tools::new(options.config.parent().unwrap_or(std::path::Path::new("."))),
     });
@@ -186,6 +190,7 @@ pub async fn serve(options: Options, ready: Option<tokio::sync::oneshot::Sender<
     ai::spawn(app.clone());
     models::spawn(app.clone());
     discord::spawn(app.clone());
+    update::spawn(app.clone());
     tokio::spawn(config::watch(app.clone()));
     tokio::spawn(adb::run(app.clone()));
 

@@ -21,4 +21,9 @@
     <string name="crashed">Aplikace se minule nečekaně zavřela. Klepnutím zkopíruješ podrobnosti.</string>
     <string name="crash_copied">Zkopírováno</string>
     <string name="need_network">Povol přístup k zařízením v místní síti</string>
+    <string name="update_title">Je k dispozici StreamPhone %1$s</string>
+    <string name="update_text">Vyšla nová verze aplikace pro telefon. Stáhni ji a nainstaluj přes tuhle; spárování s počítačem zůstane.</string>
+    <string name="update_download">Stáhnout</string>
+    <string name="update_later">Později</string>
+    <string name="update_skip">Tuhle verzi přeskočit</string>
 </resources>

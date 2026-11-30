@@ -334,6 +334,57 @@
     discord: [4, 6],
   };
 
+  // ---- updates ------------------------------------------------------------------
+  type UpdateFound = { version: string; prerelease: boolean; page: string; notes: string };
+  type UpdateState = { current: string; found: UpdateFound | null; checking: boolean; checked: boolean; problem: string | null; canInstall: boolean; installing: boolean };
+  let update = $state<UpdateState | null>(null);
+  let installing = $state(false);
+  let updateProblem = $state('');
+
+  async function loadUpdate() {
+    try {
+      update = await (await api('/api/update')).json();
+    } catch {
+      /* an older agent without updates, or unreachable */
+    }
+  }
+  $effect(() => {
+    loadUpdate();
+    const timer = setInterval(loadUpdate, 30000);
+    return () => clearInterval(timer);
+  });
+
+  async function checkUpdates() {
+    await api('/api/update/check', { method: 'POST' }).catch(() => {});
+    // The answer takes a moment; look a few times.
+    for (const wait of [700, 1500, 3000, 6000]) {
+      await new Promise((r) => setTimeout(r, wait));
+      await loadUpdate();
+      if (update && !update.checking) break;
+    }
+  }
+
+  async function installUpdate() {
+    const v = update?.found?.version ?? '';
+    if (!confirm(t('Stáhnout instalátor verze {v} z GitHubu a spustit ho? StreamPhone se pak zavře a instalátor ho nahradí; nastavení zůstanou.', { v }))) return;
+    installing = true;
+    updateProblem = '';
+    try {
+      await api('/api/update/install', { method: 'POST' });
+    } catch {
+      installing = false;
+      updateProblem = t('Aktualizace se nepovedla. Stáhni instalátor ze stránky vydání.');
+    }
+  }
+
+  function setUpdates(key: 'check' | 'beta', value: boolean | undefined) {
+    const u = { ...(cfg!.updates ?? {}) };
+    if (value === undefined) delete u[key];
+    else u[key] = value;
+    if (Object.keys(u).length) cfg!.updates = u;
+    else delete cfg!.updates;
+  }
+
   // ---- Discord bot ------------------------------------------------------------
   type BotReport = { configured: boolean; status: string; name: string | null; invite: boolean; servers: { name: string; members: number; online: number }[] };
   let discordBot = $state<BotReport | null>(null);
@@ -828,6 +879,26 @@
 
     {#if status === 'error'}
       <p class="problem">{problem}</p>
+    {/if}
+
+    {#if update?.found}
+      <div class="update">
+        <strong>{t('Je k dispozici StreamPhone {v}', { v: update.found.version })}{update.found.prerelease ? ' (beta)' : ''}</strong>
+        <small>{t('Máš verzi {v}.', { v: update.current })}</small>
+        <div class="actions">
+          {#if update.canInstall}
+            <button class="btn primary" onclick={installUpdate} disabled={installing}>{installing ? t('Stahuji a spouštím instalátor…') : t('Aktualizovat')}</button>
+          {/if}
+          <button class="btn" onclick={() => api('/api/update/open', { method: 'POST' }).catch(() => {})}>{t('Stránka vydání')}</button>
+        </div>
+        {#if update.found.notes}
+          <details>
+            <summary>{t('Co je nového')}</summary>
+            <pre>{update.found.notes}</pre>
+          </details>
+        {/if}
+        {#if updateProblem}<p class="bad">{updateProblem}</p>{/if}
+      </div>
     {/if}
 
     <nav>
@@ -1673,6 +1744,34 @@
 
           <h3>{t('Kabelem')}</h3>
           <p class="hint first">{@html t('Pro místa bez Wi-Fi. Zapni na telefonu <code>Možnosti pro vývojáře → Ladění USB</code> a připoj ho; na počítači musí být nástroj <code>adb</code>. Dashboard se otevře sám, párovat není třeba.')}</p>
+
+          <h3>{t('Aktualizace')}</h3>
+          <div class="row">
+            <span style="flex:1">{t('Nainstalovaná verze')}</span>
+            <output style="flex:none">{update?.current ?? '…'}</output>
+          </div>
+          <label class="row">
+            <span>{t('Hledat aktualizace při spuštění')}</span>
+            <input type="checkbox" checked={cfg.updates?.check !== false} onchange={(e) => setUpdates('check', on(e) ? undefined : false)} />
+          </label>
+          <label class="row">
+            <span>{t('Beta verze')}</span>
+            <select
+              value={cfg.updates?.beta === true ? 'yes' : cfg.updates?.beta === false ? 'no' : ''}
+              onchange={(e) => setUpdates('beta', str(e) === 'yes' ? true : str(e) === 'no' ? false : undefined)}
+            >
+              <option value="">{t('Automaticky')}</option>
+              <option value="yes">{t('Nabízet')}</option>
+              <option value="no">{t('Nenabízet')}</option>
+            </select>
+          </label>
+          <div class="actions">
+            <button class="btn" onclick={checkUpdates} disabled={update?.checking}>{t('Zkontrolovat teď')}</button>
+            <span class="state" style="align-self:center;margin-left:12px">
+              {#if update?.checking}{t('Hledám…')}{:else if update?.found}{t('Nová verze {v}', { v: update.found.version })}{:else if update?.problem}{t('Nepodařilo se spojit s GitHubem')}{:else if update?.checked}{t('Máš nejnovější verzi')}{/if}
+            </span>
+          </div>
+          <p class="hint">{@html t('StreamPhone se při spuštění a pak jednou za 6 hodin podívá na seznam vydání na GitHubu; o počítači nic neposílá. <strong>Automaticky</strong> znamená: kdo používá betu, dostane nabídku i dalších bet, kdo stabilní verzi, jen stabilních.')}</p>
         {:else if tab === 'night'}
           <h2>{t('Noční režim')}</h2>
           <label class="row">
@@ -2004,6 +2103,44 @@
   }
   .steps li {
     margin: 4px 0;
+  }
+  .update {
+    margin: 0 22px 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(10, 132, 255, 0.14);
+    border: 1px solid rgba(10, 132, 255, 0.35);
+    display: flex;
+    flex-direction: column;
+  }
+  .update small {
+    color: #8e8e93;
+    margin-top: 2px;
+  }
+  .update .actions {
+    margin: 8px 0 0 -8px;
+  }
+  .update details {
+    margin-top: 6px;
+    color: #c7c7cc;
+    font-size: 12px;
+  }
+  .update pre {
+    white-space: pre-wrap;
+    max-height: 180px;
+    overflow-y: auto;
+    font: 11.5px/1.45 ui-monospace, Consolas, monospace;
+  }
+  .update .bad {
+    color: #ff8a82;
+    margin: 6px 0 0;
+  }
+  .btn.primary {
+    background: #0a84ff;
+    color: #fff;
+  }
+  .btn.primary:hover:not(:disabled) {
+    background: #2a95ff;
   }
   .badge {
     margin-left: 6px;

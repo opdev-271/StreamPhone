@@ -161,6 +161,15 @@ Windows se při prvním zapnutí zeptá, jestli má StreamPhone povolit v síti:
 
 Přes Wi-Fi prohlížeč nedovolí stránce držet displej zapnutý běžnou cestou. Dashboard to obchází přehráváním nepatrného tichého videa, které se spustí po prvním dotyku. Kdyby displej přesto zhasínal, zapni na telefonu `Možnosti pro vývojáře → Nevypínat obrazovku` při nabíjení.
 
+## Aktualizace
+
+Obě aplikace se samy dívají, jestli na GitHubu nevyšel novější StreamPhone; o počítači ani telefonu nic neposílají, je to jeden dotaz na veřejný seznam vydání.
+
+- **Počítač:** při spuštění a pak každých 6 hodin. Když vyjde nová verze, editor ji ukáže nahoře s tlačítkem **Aktualizovat**: instalátor se stáhne z GitHubu, ověří se podle otisku, který k němu GitHub zveřejňuje, a spustí se; StreamPhone se zavře a instalátor ho nahradí, nastavení zůstanou. **Stránka vydání** místo toho otevře vydání v prohlížeči. Na záložce **Připojení** je vypínač automatické kontroly, tlačítko **Zkontrolovat teď** a volba betaverzí.
+- **Telefon (aplikace pro Android):** při spuštění, nejvýš jednou za hodinu. Nová verze ukáže okno se **Stáhnout** (APK z GitHubu, nainstaluje se přes starou; spárování zůstane), **Později** a **Tuhle verzi přeskočit**.
+- **Které verze:** kdo má stabilní verzi, dostane nabídku jen stabilních; kdo už má betu, i dalších bet. Na počítači jde nastavit vždy nebo nikdy.
+- Aktualizaci instaluje Windows jako každé stažení, takže na ni platí Smart App Control stejně (viz [Smart App Control](#smart-app-control)).
+
 ## Nastavení
 
 Stránky, widgety a tlačítka jsou v `%APPDATA%\StreamPhone\config.json` (vytvoří se při prvním spuštění z `crates/agent/default-config.json`). Změny se po uložení souboru projeví na telefonu samy, do vteřiny. Soubor s chybou agent ignoruje a nechá platit předchozí nastavení (chybu vypíše do konzole). Restart je potřeba jen při změně `port`.

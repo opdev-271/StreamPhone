@@ -68,6 +68,10 @@ public class MainActivity extends Activity {
     private static final String PREFS = "streamphone";
     private static final String KEY_WIFI = "wifi";
     private static final String KEY_CRASH = "crash";
+    private static final String KEY_UPDATE_CHECKED = "update_checked";
+    private static final String KEY_UPDATE_SKIP = "update_skip";
+    /** GitHub allows 60 questions an hour per address; once an hour is plenty. */
+    private static final long UPDATE_EVERY = 60 * 60 * 1000L;
     /** Tells the dashboard it runs inside the app, so it does not offer to open the app. */
     private static final String AGENT_MARK = " StreamPhoneApp/";
     private static final int PORT = 47800;
@@ -114,6 +118,7 @@ public class MainActivity extends Activity {
         if (!mayUseNetwork()) requestPermissions(new String[] {LOCAL_NETWORK}, ASK_NETWORK);
         findComputer();
         open(getIntent());
+        checkForUpdate();
     }
 
     /** Whether the app may talk to devices on the local network (always, before Android 17). */
@@ -474,6 +479,111 @@ public class MainActivity extends Activity {
             paired = false;
         }
         if (!paired) Toast.makeText(this, R.string.bad_link, Toast.LENGTH_LONG).show();
+    }
+
+    // ---- a newer version -------------------------------------------------------
+
+    /** `1.5.0`, `v1.5.0-beta` → {1, 5, 0}; null if it is not a version. */
+    static int[] version(String text) {
+        if (text == null) return null;
+        String core = text.trim().replaceFirst("^v", "").split("[-+ ]")[0];
+        String[] parts = core.split("\\.");
+        int[] out = new int[3];
+        try {
+            for (int i = 0; i < 3; i++) out[i] = i < parts.length ? Integer.parseInt(parts[i]) : 0;
+        } catch (NumberFormatException notAVersion) {
+            return null;
+        }
+        return out;
+    }
+
+    static int compare(int[] a, int[] b) {
+        for (int i = 0; i < 3; i++) {
+            if (a[i] != b[i]) return Integer.compare(a[i], b[i]);
+        }
+        return 0;
+    }
+
+    /**
+     * Asks GitHub's list of releases, at most once an hour, whether a newer
+     * app is out. Someone on a beta is offered betas, someone on a stable
+     * version only stable ones. Nothing about the phone is sent.
+     */
+    private void checkForUpdate() {
+        long now = System.currentTimeMillis();
+        if (now - prefs.getLong(KEY_UPDATE_CHECKED, 0) < UPDATE_EVERY) return;
+        new Thread(() -> {
+            HttpURLConnection http = null;
+            try {
+                http = (HttpURLConnection) new URL(BuildConfig.UPDATE_API).openConnection();
+                http.setConnectTimeout(8000);
+                http.setReadTimeout(8000);
+                http.setRequestProperty("Accept", "application/vnd.github+json");
+                http.setRequestProperty("User-Agent", "StreamPhone-Android/" + BuildConfig.VERSION_NAME);
+                if (http.getResponseCode() != 200) return;
+                java.io.InputStream in = http.getInputStream();
+                java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
+                byte[] chunk = new byte[8192];
+                for (int n; (n = in.read(chunk)) > 0 && body.size() < 2_000_000; ) body.write(chunk, 0, n);
+                org.json.JSONArray releases = new org.json.JSONArray(body.toString("UTF-8"));
+                prefs.edit().putLong(KEY_UPDATE_CHECKED, now).apply();
+
+                int[] mine = version(BuildConfig.VERSION_NAME);
+                int[] stable = null;
+                for (int i = 0; i < releases.length(); i++) {
+                    org.json.JSONObject r = releases.getJSONObject(i);
+                    int[] v = version(r.optString("tag_name"));
+                    if (v != null && !r.optBoolean("draft") && !r.optBoolean("prerelease") && (stable == null || compare(v, stable) > 0)) stable = v;
+                }
+                boolean betas = stable == null || compare(mine, stable) > 0;
+                org.json.JSONObject best = null;
+                int[] bestVersion = mine;
+                for (int i = 0; i < releases.length(); i++) {
+                    org.json.JSONObject r = releases.getJSONObject(i);
+                    int[] v = version(r.optString("tag_name"));
+                    if (v == null || r.optBoolean("draft") || (r.optBoolean("prerelease") && !betas)) continue;
+                    if (compare(v, bestVersion) > 0) {
+                        best = r;
+                        bestVersion = v;
+                    }
+                }
+                if (best == null) return;
+                String newVersion = best.optString("tag_name").replaceFirst("^v", "");
+                String link = best.optString("html_url");
+                org.json.JSONArray assets = best.optJSONArray("assets");
+                for (int i = 0; assets != null && i < assets.length(); i++) {
+                    org.json.JSONObject a = assets.getJSONObject(i);
+                    if (a.optString("name").endsWith(".apk")) link = a.optString("browser_download_url");
+                }
+                final String version = newVersion;
+                final String download = link;
+                main.post(() -> offerUpdate(version, download));
+            } catch (Exception offline) {
+                // No internet, or GitHub said no: ask again next time.
+            } finally {
+                if (http != null) http.disconnect();
+            }
+        }).start();
+    }
+
+    private void offerUpdate(String version, String download) {
+        if (isFinishing() || version.equals(prefs.getString(KEY_UPDATE_SKIP, ""))) return;
+        // Only GitHub's own addresses are opened (a test build may use another).
+        boolean github = download.startsWith("https://github.com/") || !BuildConfig.UPDATE_API.startsWith("https://api.github.com/");
+        if (!github) return;
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.update_title, version))
+                .setMessage(R.string.update_text)
+                .setPositiveButton(R.string.update_download, (dialog, which) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(download)));
+                    } catch (RuntimeException noBrowser) {
+                        Toast.makeText(this, download, Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton(R.string.update_later, null)
+                .setNeutralButton(R.string.update_skip, (dialog, which) -> prefs.edit().putString(KEY_UPDATE_SKIP, version).apply())
+                .show();
     }
 
     // ---- when the app closes by itself ---------------------------------------

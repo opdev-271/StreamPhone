@@ -15,6 +15,11 @@ android {
         targetSdk = 37
         versionCode = 10500
         versionName = "1.5.0"
+        // Where the app asks for new versions; `-PupdateApi=…` points a test
+        // build at a stand-in.
+        val updateApi = (project.findProperty("updateApi") as String?)
+            ?: "https://api.github.com/repos/opdev-271/StreamPhone/releases?per_page=20"
+        buildConfigField("String", "UPDATE_API", "\"$updateApi\"")
     }
 
     buildFeatures {

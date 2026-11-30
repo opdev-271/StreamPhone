@@ -162,6 +162,15 @@ The first time, Windows asks whether to allow StreamPhone on the network: allow 
 
 Over Wi-Fi a browser does not let a page keep the display on the usual way. The dashboard works around it by playing a tiny silent video, started by the first touch. If the display still turns off, enable `Developer options → Stay awake` on the phone (the Android app does not need any of this).
 
+## Updates
+
+Both apps look for a newer StreamPhone on GitHub by themselves; nothing about the computer or the phone is sent, it is one request to GitHub's public list of releases.
+
+- **Computer:** at start and every 6 hours. When there is a new version, the editor shows it at the top with **Update**: the installer is downloaded from GitHub, checked against the digest GitHub publishes for it, and started; StreamPhone closes and the installer replaces it, settings included. **Release page** opens the release in the browser instead. The **Connection** tab has the switch for automatic checks, a **Check now** button and the choice of beta versions.
+- **Phone (Android app):** at start, at most once an hour. A new version shows a dialog with **Download** (the APK from GitHub, installed over the old one; the pairing stays), **Later** and **Skip this version**.
+- **Which versions:** whoever is on a stable version is offered stable versions only; whoever is already on a beta is offered betas too. On the computer this can be set to always or never.
+- The update itself is installed by Windows like any download, so Smart App Control applies to it the same way (see [Smart App Control](#smart-app-control)).
+
 ## Configuration
 
 Pages, widgets and buttons live in `%APPDATA%\StreamPhone\config.json` (created on first start from `crates/agent/default-config.json`). Saved changes show up on the phone by themselves within a second. A file with a mistake is ignored and the previous config stays in effect (the error is printed to the console). Only a changed `port` needs a restart.

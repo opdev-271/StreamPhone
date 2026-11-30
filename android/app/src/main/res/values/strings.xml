@@ -24,4 +24,9 @@
     <string name="crashed">The app closed unexpectedly last time. Tap to copy the details.</string>
     <string name="crash_copied">Copied</string>
     <string name="need_network">Allow access to devices on the local network</string>
+    <string name="update_title">StreamPhone %1$s is available</string>
+    <string name="update_text">A new version of the phone app is out. Download it and install it over this one; the pairing with your computer stays.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_skip">Skip this version</string>
 </resources>

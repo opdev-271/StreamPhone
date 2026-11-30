@@ -87,6 +87,8 @@ export interface Config {
   night?: NightMode;
   /** Phones may connect over Wi-Fi after pairing. */
   wireless?: boolean;
+  /** Looking for new versions on GitHub. `beta`: unset = automatic. */
+  updates?: { check?: boolean; beta?: boolean };
   /** A language code, or "auto" (the default) for each device's own language. */
   language?: string;
 }

@@ -21,4 +21,9 @@
     <string name="crashed">Aplikacja ostatnio nieoczekiwanie się zamknęła. Dotknij, aby skopiować szczegóły.</string>
     <string name="crash_copied">Skopiowano</string>
     <string name="need_network">Zezwól na dostęp do urządzeń w sieci lokalnej</string>
+    <string name="update_title">Dostępny jest StreamPhone %1$s</string>
+    <string name="update_text">Wyszła nowa wersja aplikacji na telefon. Pobierz ją i zainstaluj na tej; parowanie z komputerem zostanie.</string>
+    <string name="update_download">Pobierz</string>
+    <string name="update_later">Później</string>
+    <string name="update_skip">Pomiń tę wersję</string>
 </resources>

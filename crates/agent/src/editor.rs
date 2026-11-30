@@ -32,6 +32,10 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/firewall", post(open_firewall))
         .route("/api/discord", get(discord_bot).put(discord_token).delete(discord_forget))
         .route("/api/discord/open", post(discord_open))
+        .route("/api/update", get(update_state))
+        .route("/api/update/check", post(update_check))
+        .route("/api/update/install", post(update_install))
+        .route("/api/update/open", post(update_open))
         .route("/api/devices", get(devices))
         .route("/api/devices/{id}", axum::routing::delete(forget_device))
         .route("/api/assets", get(list_assets))
@@ -220,6 +224,33 @@ async fn discord_open(State(app): State<Arc<App>>, Json(body): Json<OpenBody>) -
     };
     let Some(url) = url else { return StatusCode::NOT_FOUND.into_response() };
     match tokio::task::spawn_blocking(move || crate::platform::launch(&url, None)).await {
+        Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
+        _ => (StatusCode::INTERNAL_SERVER_ERROR, "the browser did not open").into_response(),
+    }
+}
+
+/// Whether a newer StreamPhone is out, and what the user chose about updates.
+async fn update_state(State(app): State<Arc<App>>) -> Response {
+    Json(app.updates.report(&app)).into_response()
+}
+
+async fn update_check(State(app): State<Arc<App>>) -> Response {
+    app.updates.check_now();
+    StatusCode::NO_CONTENT.into_response()
+}
+
+/// Downloads the new installer from GitHub and starts it; the app then quits.
+async fn update_install(State(app): State<Arc<App>>) -> Response {
+    match app.updates.install().await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, err).into_response(),
+    }
+}
+
+/// Opens the release page in the PC's browser.
+async fn update_open(State(app): State<Arc<App>>) -> Response {
+    let Some(page) = app.updates.page() else { return StatusCode::NOT_FOUND.into_response() };
+    match tokio::task::spawn_blocking(move || crate::platform::launch(&page, None)).await {
         Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
         _ => (StatusCode::INTERNAL_SERVER_ERROR, "the browser did not open").into_response(),
     }

@@ -8,6 +8,7 @@ Versions follow [semantic versioning](https://semver.org/). Each version has a `
 - **Ornaments, frames and shapes for keys:** clouds, waves, hills, sparkles, bubbles, stars, hearts, grid, scan lines, stripes, dots; a glossy rim, outline, neon glow, pressed-in or double frame; rounded, rounder, round or square keys; thin to bold icon lines and an icon size. Each key can override the deck.
 - **About 300 icons and 70 app logos** (Discord, Twitch, YouTube, Spotify, Steam, OBS…) in groups, with a search in the editor.
 - **More keys on a screen:** up to 12 columns, fixed rows, tight or loose spacing, square keys; ready key grids from 3 × 2 to 8 × 6 in the page gallery; pages can use a finer grid (18 × 9 or 24 × 12) for their widgets.
+- **Updates.** The computer app and the Android app look for a newer version on GitHub at start (the computer also every 6 hours). On Windows the editor installs it with one click: the installer is downloaded from GitHub, checked against GitHub's digest and started. The phone offers the new APK. Stable users are offered stable versions, beta users betas too; the editor can switch checks off or betas on and off.
 - Nine new themes to go with the packs: cotton, lavender, sage, peach, nightsky, candy, mono, coffee, luxe.
 
 ## 1.4.2 (beta) – 2026-11-30
