@@ -225,3 +225,75 @@ export function templates(): Template[] {
     },
   ];
 }
+
+/**
+ * Pages that are one big grid of keys, from 6 up to 48, each in one of the
+ * key packs. The keys are everyday shortcuts; change any of them.
+ */
+export function keyGrids(): Template[] {
+  const plain = (label: string, icon: string, action: Action): DeckButton => ({ label, icon, action });
+  const pool: DeckButton[] = [
+    plain(t('Přehrát / pauza'), 'play', { do: 'media.play_pause' }),
+    plain(t('Další'), 'skip-forward', { do: 'media.next' }),
+    plain(t('Předchozí'), 'skip-back', { do: 'media.prev' }),
+    plain(t('Ztlumit'), 'volume-x', { do: 'audio.mute_toggle' }),
+    plain(t('Mikrofon'), 'mic-off', keys('f16')),
+    plain(t('Vysílání'), 'radio', keys('f13')),
+    plain(t('Nahrávání'), 'disc-album', keys('f14')),
+    plain(t('Kamera'), 'video', keys('f21')),
+    plain(t('Prohlížeč'), 'globe', launch('https://www.google.com')),
+    plain(t('Soubory'), 'folder', launch('explorer.exe')),
+    plain(t('Terminál'), 'terminal', launch('wt.exe')),
+    plain(t('Nastavení'), 'settings', launch('ms-settings:')),
+    plain(t('Kopírovat'), 'copy', keys('ctrl+c')),
+    plain(t('Vložit'), 'clipboard-paste', keys('ctrl+v')),
+    plain(t('Vyjmout'), 'scissors', keys('ctrl+x')),
+    plain(t('Zpět'), 'undo', keys('ctrl+z')),
+    plain(t('Znovu'), 'redo', keys('ctrl+y')),
+    plain(t('Uložit'), 'save', keys('ctrl+s')),
+    plain(t('Vybrat vše'), 'scan', keys('ctrl+a')),
+    plain(t('Hledat'), 'search', keys('ctrl+f')),
+    plain(t('Nová karta'), 'plus', keys('ctrl+t')),
+    plain(t('Zavřít kartu'), 'x', keys('ctrl+w')),
+    plain(t('Obnovit kartu'), 'rotate-ccw', keys('ctrl+shift+t')),
+    plain(t('Přepnout okno'), 'app-window', keys('alt+tab')),
+    plain(t('Plocha'), 'monitor', keys('win+d')),
+    plain(t('Výstřižek'), 'crop', keys('win+shift+s')),
+    plain(t('Schránka'), 'clipboard', keys('win+v')),
+    plain(t('Emoji'), 'face-slightly-smiling', keys('win+.')),
+    plain(t('Zobrazení úloh'), 'layout-grid', keys('win+tab')),
+    plain(t('Spustit'), 'rocket', keys('win+r')),
+    plain(t('Správce úloh'), 'activity', keys('ctrl+shift+esc')),
+    plain(t('Zamknout'), 'lock', { do: 'system.lock' }),
+    plain(t('Vypnout displej'), 'moon', { do: 'display.off' }),
+    plain(t('Tišeji'), 'volume-1', keys('volumedown')),
+    plain(t('Hlasitěji'), 'volume-2', keys('volumeup')),
+    plain(t('Snímek obrazovky'), 'camera', keys('printscreen')),
+    plain(t('Přiblížit'), 'zoom-in', keys('ctrl+=')),
+    plain(t('Oddálit'), 'zoom-out', keys('ctrl+-')),
+    plain(t('Kalkulačka'), 'calculator', launch('calc.exe')),
+    plain(t('Poznámky'), 'notebook', launch('notepad.exe')),
+    plain('Spotify', 'spotify', launch('spotify:')),
+    plain('Discord', 'discord', launch('discord:')),
+    plain('Steam', 'steam', launch('steam:')),
+    plain('YouTube', 'youtube', launch('https://www.youtube.com')),
+    plain('Twitch', 'twitch', launch('https://www.twitch.tv')),
+    plain('OBS', 'obsstudio', launch('obs64.exe')),
+    plain(t('Scéna {n}', { n: 1 }), 'clapperboard', keys('f17')),
+    plain(t('Scéna {n}', { n: 2 }), 'clapperboard', keys('f18')),
+  ];
+  const sizes: [cols: number, rows: number, pack: string][] = [
+    [3, 2, 'cotton'],
+    [4, 3, 'lavender'],
+    [5, 3, 'sage'],
+    [6, 4, 'ocean'],
+    [8, 4, 'neon'],
+    [8, 6, 'mono'],
+  ];
+  return sizes.map(([cols, rows, pack]) => ({
+    id: `grid-${cols}x${rows}`,
+    name: t('Mřížka {c} × {r}', { c: cols, r: rows }),
+    about: t('{n} tlačítek, sada {pack}', { n: cols * rows, pack }),
+    widgets: [widget('deck', FULL, { cols, rows, pack, labels: cols * rows <= 24, buttons: structuredClone(pool.slice(0, cols * rows)) })],
+  }));
+}

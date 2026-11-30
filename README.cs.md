@@ -382,7 +382,7 @@ Vlastní obrázky a písma patří do složky `%APPDATA%\StreamPhone\assets` (vy
 }
 ```
 
-Vestavěné motivy: `midnight` (výchozí), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (světlý), `terminal`, `neon`, `cyber`, `redteam`, `blueteam` (tři bezpečnostní vzhledy: hranaté panely, neproporcionální písmo, mřížka v pozadí), `glass`.
+Vestavěné motivy: `midnight` (výchozí), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (světlý), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (tři bezpečnostní vzhledy: hranaté panely, neproporcionální písmo, mřížka v pozadí), `glass`.
 
 | Část | Položky |
 |---|---|
@@ -416,7 +416,27 @@ Hodiny (`config`): `format` (`"24h"` nebo `"12h"`), `seconds`, `date`, `size`, `
 
 Přehrávač (`config`): `artBackground` (`false` vypne obarvení karty rozmazaným obalem alba). Počítač (`config`): `graph` (`false` skryje graf).
 
-Deck (`config`): `cols`, `labels` (`false` skryje popisky), `iconSize`, `look`.
+Deck (`config`):
+
+| Volba | Význam |
+|---|---|
+| `pack` | hotová sada s vlastními barvami: `cotton` (cukrová vata), `lavender` (levandule), `sage` (šalvěj), `ocean`, `peach` (broskev), `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Dvoubarevné sady střídají světlé a tmavé tlačítko jako šachovnici. |
+| `look` | `icon`, `glyph`, `tinted`, `filled` (viz tabulka tlačítka) |
+| `skin` | ozdoba v každém tlačítku: `clouds` (mráčky), `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `grid`, `scanlines`, `stripes`, `dots` |
+| `frame` | `bevel` (lesklý rámeček), `outline`, `glow` (neon), `inset`, `double` |
+| `shape` | `rounded`, `squircle`, `circle`, `square` |
+| `stroke` | tloušťka čar ikon, např. `1.4` (tenké) až `2.8` (tučné) |
+| `iconScale` | velikost ikon v procentech automatické; `iconSize` ji nastaví ve `vmin` |
+| `cols`, `rows` | mřížka tlačítek, až 12 sloupců; `rows` drží tlačítka stejně velká bez ohledu na jejich počet |
+| `gap` | `tight`, `normal`, `loose` |
+| `square` | `true` udrží každé tlačítko čtvercové |
+| `labels` | `false` skryje popisky |
+
+Vlastní volby panelu a u každého tlačítka jeho `color`, `look`, `skin` a `frame` mají přednost před sadou. Záložka **Tlačítka** v editoru to všechno ukazuje i s náhledy a galerie pod **+** na záložce Rozložení má hotové mřížky tlačítek od 3 × 2 do 8 × 6.
+
+**Mřížka stránky:** stránka rozkládá widgety na 12 × 6 míst, nebo na jemnější `"grid": "18x9"` či `"24x12"`. Přepnutí v editoru nechá widgety na obrazovce tam, kde byly.
+
+**Ikony:** asi 300 čárových ikon ve skupinách (stream, přehrávání, zvuk, aplikace, systém, úpravy, symboly, šipky, vývoj) a zhruba 70 log aplikací (Discord, Twitch, YouTube, Spotify, Steam, OBS…). Editor v nich umí hledat. Loga jsou ze [Simple Icons](https://simpleicons.org/) (CC0); značky patří svým majitelům.
 
 Tlačítko:
 
@@ -430,6 +450,8 @@ Tlačítko:
 | `dot` | barevná tečka nad textem (např. `"red"` u `LIVE`) |
 | `color` | barva ikony nebo textu |
 | `look` | `icon` (barevná dlaždice s bílým symbolem), `glyph` (jen symbol), `tinted` (tónované), `filled` (celé barevné) |
+| `skin`, `frame` | vlastní ozdoba a rámeček tohoto tlačítka |
+| `ink` | barva symbolu a popisku, kde ji vzhled používá |
 | `background`, `labelColor` | barva tlačítka a popisku |
 
 Barvy jde všude psát kódem (`#ff453a`) nebo jménem: `red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown`, `gray`, `graphite`, `white`, `black`.

@@ -4,6 +4,7 @@
   import { applyTheme, resolveTheme, themeVars, widgetVars, type Theme, type ThemeDef } from './theme';
   import type { PageDef } from './types';
   import { widgets } from './widgets';
+  import { gridOf } from './grid';
 
   let {
     page,
@@ -21,9 +22,10 @@
     const themed = page.theme != null ? resolveTheme(page.theme, themes) : theme;
     return page.background !== undefined ? applyTheme(themed, { background: page.background }, themes) : themed;
   });
+  const grid = $derived(gridOf(page.grid));
 </script>
 
-<section class="page" style={own ? themeVars(look) : ''}>
+<section class="page" style="grid-template-columns:repeat({grid.cols},minmax(0,1fr));grid-template-rows:repeat({grid.rows},minmax(0,1fr));{own ? themeVars(look) : ''}">
   {#if own}
     <Backdrop background={look.background} />
   {/if}
@@ -35,7 +37,7 @@
         style="grid-column:{w.x + 1} / span {w.w};grid-row:{w.y + 1} / span {w.h};{widgetVars(look, w.style)}"
       >
         {#if Widget}
-          <Widget def={w} />
+          <Widget def={w} {grid} />
         {:else}
           <div class="card unknown">{t('Neznámý widget')}: {w.type}</div>
         {/if}
@@ -52,8 +54,6 @@
     scroll-snap-align: start;
     scroll-snap-stop: always;
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: repeat(6, minmax(0, 1fr));
     grid-gap: var(--gap);
     padding: 2.5vmin 2.5vmin 4.5vmin;
     padding-left: max(2.5vmin, env(safe-area-inset-left));

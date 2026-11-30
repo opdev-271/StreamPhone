@@ -39,6 +39,11 @@ export interface DeckButton {
   /** Coloured status dot above the text or icon. */
   dot?: string;
   look?: KeyLook;
+  /** Ornament drawn into the key (clouds, waves…); the deck's or pack's otherwise. */
+  skin?: import('./deckstyle').Skin;
+  frame?: import('./deckstyle').Frame;
+  /** Colour of the icon and label, where the look uses one. */
+  ink?: string;
   /** Colour of the icon. */
   color?: string;
   /** Colour of the button itself. */
@@ -63,6 +68,8 @@ export interface WidgetDef {
 export interface PageDef {
   id: string;
   name: string;
+  /** `12x6` (default), `18x9` or `24x12`. */
+  grid?: string;
   widgets: WidgetDef[];
   theme?: ThemeInput;
   background?: Background | string | null;

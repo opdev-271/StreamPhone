@@ -2,7 +2,10 @@
   import { date as formatDate } from '../i18n.svelte';
   import type { WidgetDef } from '../types';
 
-  let { def }: { def: WidgetDef } = $props();
+  let { def, grid = { cols: 12, rows: 6 } }: { def: WidgetDef; grid?: { cols: number; rows: number } } = $props();
+  // Sizes in 12 × 6 units, whatever grid the page uses.
+  const w = $derived((def.w * 12) / grid.cols);
+  const h = $derived((def.h * 6) / grid.rows);
 
   let now = $state(new Date());
   $effect(() => {
@@ -10,7 +13,7 @@
     return () => clearInterval(t);
   });
 
-  const big = $derived(def.h >= 5);
+  const big = $derived(h >= 5);
   const two = (n: number) => String(n).padStart(2, '0');
   // 24-hour unless the widget asks for 12h; the phone's locale is not followed,
   // because an unexpected "PM" does not fit the card.
@@ -24,7 +27,7 @@
     const c = def.config ?? {};
     const css: string[] = [];
     // Unless set, the digits grow and shrink with the widget.
-    css.push(`--clock-size:${c.size ?? Math.min(40, def.w * 4.2, def.h * 7.5)}vmin`);
+    css.push(`--clock-size:${c.size ?? Math.min(40, w * 4.2, h * 7.5)}vmin`);
     if (c.weight) css.push(`--clock-weight:${c.weight}`);
     if (c.color) css.push(`--clock-color:${c.color}`);
     if (c.font) css.push(`--clock-font:${c.font}`);

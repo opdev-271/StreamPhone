@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { iconNames, icons } from '../lib/icons';
+  import { brands, iconGroups, icons } from '../lib/icons';
+  import Glyph from '../lib/Glyph.svelte';
+  import Ornament from '../lib/Ornament.svelte';
+  import { frames, gaps, packNames, packs, shapes, skins, splitSwatch, strokes, swatchAt } from '../lib/deckstyle';
+  import { gridOf, grids, rescale } from '../lib/grid';
   import {
     assetUrl,
     palette,
@@ -14,7 +18,7 @@
   import Layout, { type Rect } from './Layout.svelte';
   import { LANGUAGES, language } from '../lib/i18n.svelte';
   import { t } from './strings';
-  import { templates, type Template } from './templates';
+  import { keyGrids, templates, type Template } from './templates';
 
   type Asset = { name: string; kind: 'image' | 'font'; size: number };
 
@@ -467,6 +471,21 @@
   let phoneH = $state(0);
 
   const page = $derived(cfg?.pages[Math.min(pageIndex, cfg.pages.length - 1)]);
+  const g = $derived(gridOf(page?.grid));
+
+  /** Switches the page to another grid; the widgets keep their place on the screen. */
+  function setGrid(name: string) {
+    const pg = page!;
+    rescale(pg.widgets, gridOf(pg.grid), gridOf(name));
+    if (name === '12x6') delete pg.grid;
+    else pg.grid = name;
+  }
+
+  const gridNames: Record<string, string> = {
+    '12x6': t('12 × 6 (výchozí)'),
+    '18x9': '18 × 9',
+    '24x12': t('24 × 12 (nejjemnější)'),
+  };
   const widget = $derived(page?.widgets.find((w) => w.id === selectedId));
 
   /** Turns the preview to the page being laid out. */
@@ -498,8 +517,9 @@
 
   /** The first place on the page where a widget of this size fits without overlapping. */
   function freeSpot(pg: PageDef, w: number, h: number): Rect | null {
-    for (let y = 0; y + h <= 6; y++) {
-      for (let x = 0; x + w <= 12; x++) {
+    const { cols, rows } = gridOf(pg.grid);
+    for (let y = 0; y + h <= rows; y++) {
+      for (let x = 0; x + w <= cols; x++) {
         const hit = pg.widgets.some((o) => x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h);
         if (!hit) return { x, y, w, h };
       }
@@ -509,7 +529,10 @@
 
   function addWidget(type: string) {
     const pg = page!;
-    const [w, h] = widgetSizes[type];
+    // Default sizes are in 12 × 6 units.
+    const { cols, rows } = gridOf(pg.grid);
+    const w = Math.max(1, Math.round((widgetSizes[type][0] * cols) / 12));
+    const h = Math.max(1, Math.round((widgetSizes[type][1] * rows) / 6));
     const spot = freeSpot(pg, w, h) ?? freeSpot(pg, 2, 2) ?? freeSpot(pg, 1, 1) ?? { x: 0, y: 0, w, h };
     const fresh: WidgetDef = { id: freeId(`${pg.id}-${type}`), type, ...spot };
     if (type === 'deck') {
@@ -528,8 +551,15 @@
   // The gallery of ready-made pages, open while a page is being added.
   let choosing = $state(false);
   const gallery = templates();
+  const grids_ = keyGrids();
 
   const miniKeys = (w: Template['widgets'][number]) => (w.config?.buttons ?? []) as DeckButton[];
+  /** The colour a key shows in the small picture: its own, or its pack's. */
+  function miniColor(w: Template['widgets'][number], b: DeckButton, n: number) {
+    const pack = packs[w.config?.pack as string];
+    if (!b.color && pack) return splitSwatch(swatchAt(pack, n, (w.config?.cols as number) ?? 3)).background;
+    return palette[b.color ?? ''] ?? b.color ?? '#636366';
+  }
 
   /** Adds an empty page, or a copy of a ready-made one. */
   function addPage(template?: Template) {
@@ -605,6 +635,93 @@
     ['tinted', t('Tónované')],
     ['filled', t('Celé barevné')],
   ];
+
+  const packTitles: Record<string, string> = {
+    cotton: t('Cukrová vata'),
+    lavender: t('Levandule'),
+    sage: t('Šalvěj'),
+    ocean: t('Oceán'),
+    peach: t('Broskev'),
+    mint: t('Máta'),
+    sunset: t('Západ slunce'),
+    nightsky: t('Noční obloha'),
+    candy: t('Bonbóny'),
+    arcade: 'Arcade',
+    neon: 'Neon',
+    cyber: 'Cyber',
+    terminal: t('Terminál'),
+    retro: 'Retro',
+    mono: t('Černobílá'),
+    paper: t('Papír'),
+    coffee: t('Káva'),
+    luxe: t('Zlatá'),
+  };
+  const skinNames: Record<string, string> = {
+    none: t('Žádná'),
+    clouds: t('Mráčky'),
+    waves: t('Vlny'),
+    hills: t('Kopce'),
+    sparkles: t('Jiskřičky'),
+    bubbles: t('Bubliny'),
+    stars: t('Hvězdy'),
+    hearts: t('Srdíčka'),
+    grid: t('Mřížka'),
+    scanlines: t('Řádky obrazovky'),
+    stripes: t('Proužky'),
+    dots: t('Puntíky'),
+  };
+  const frameNames: Record<string, string> = {
+    none: t('Žádný'),
+    bevel: t('Lesklý rámeček'),
+    outline: t('Obrys'),
+    glow: t('Neonová záře'),
+    inset: t('Zamáčknuté'),
+    double: t('Dvojitý'),
+  };
+  const shapeNames: Record<string, string> = {
+    rounded: t('Zaoblené'),
+    squircle: t('Kulatější'),
+    circle: t('Kruh'),
+    square: t('Hranaté'),
+  };
+  const gapNames: Record<string, string> = { tight: t('Těsné'), normal: t('Běžné'), loose: t('Volné') };
+  const strokeNames: Record<string, string> = { thin: t('Tenké'), regular: t('Běžné'), bold: t('Tučné') };
+  const groupNames: Record<string, string> = {
+    stream: t('Stream a video'),
+    media: t('Přehrávání'),
+    audio: t('Zvuk'),
+    apps: t('Aplikace'),
+    system: t('Systém'),
+    edit: t('Úpravy'),
+    symbols: t('Symboly'),
+    arrows: t('Šipky'),
+    dev: t('Vývoj'),
+    brands: t('Loga aplikací'),
+  };
+
+  // The icon picker: a group, or everything matching what was typed.
+  let iconGroup = $state('stream');
+  let iconQuery = $state('');
+  const allIcons = [...new Set(iconGroups.flatMap(([, names]) => names))];
+  const shownIcons = $derived.by(() => {
+    const q = iconQuery.trim().toLowerCase();
+    if (q) return allIcons.filter((name) => name.includes(q) || (brands[name]?.title ?? '').toLowerCase().includes(q)).slice(0, 160);
+    return iconGroups.find(([group]) => group === iconGroup)?.[1] ?? [];
+  });
+
+  /** Picks a pack for the deck; its own look settings give way to the pack's. */
+  function choosePack(name: string) {
+    const c = deckConfig();
+    for (const field of ['look', 'skin', 'frame', 'shape', 'stroke', 'ornament']) delete c[field];
+    if (name) c.pack = name;
+    else delete c.pack;
+  }
+
+  function setDeck(field: string, value: unknown) {
+    const c = deckConfig();
+    if (value === '' || value === undefined || value === null) delete c[field];
+    else c[field] = value;
+  }
 
   const actionKinds: [Action['do'], string][] = [
     ['launch', t('Spustit program / web')],
@@ -745,7 +862,7 @@
                   <strong>{t('Prázdná stránka')}</strong>
                   <small>{t('Poskládej si ji od začátku.')}</small>
                 </button>
-                {#each gallery as item (item.id)}
+                {#each [...gallery, ...grids_] as item (item.id)}
                   <button class="card" onclick={() => addPage(item)}>
                     <span class="mini">
                       {#each item.widgets as w, i (i)}
@@ -753,7 +870,7 @@
                           {#if w.type === 'deck'}
                             <span class="grid" style="grid-template-columns:repeat({w.config?.cols ?? 3},1fr)">
                               {#each miniKeys(w) as b, n (n)}
-                                <b style="background:{palette[b.color ?? ''] ?? '#636366'}"></b>
+                                <b style="background:{miniColor(w, b, n)}"></b>
                               {/each}
                             </span>
                           {:else}
@@ -773,6 +890,14 @@
             <span>{t('Název stránky')}</span>
             <input class="wide" type="text" value={page.name} oninput={(e) => (page.name = str(e))} />
           </label>
+          <label class="row">
+            <span>{t('Mřížka stránky')}</span>
+            <select value={page.grid ?? '12x6'} onchange={(e) => setGrid(str(e))}>
+              {#each grids as name (name)}
+                <option value={name}>{gridNames[name]}</option>
+              {/each}
+            </select>
+          </label>
           <div class="actions">
             <button class="btn" onclick={() => movePage(-1)} disabled={pageIndex === 0}>{t('← Dřív')}</button>
             <button class="btn" onclick={() => movePage(1)} disabled={pageIndex >= cfg.pages.length - 1}>{t('Později →')}</button>
@@ -790,10 +915,10 @@
           {#if widget}
             <fieldset>
               <h3>{widgetNames[widget.type] ?? widget.type}</h3>
-              {@render slider(t('Sloupec'), widget.x + 1, 1, 13 - widget.w, 1, (v) => (widget.x = v - 1))}
-              {@render slider(t('Řádek'), widget.y + 1, 1, 7 - widget.h, 1, (v) => (widget.y = v - 1))}
-              {@render slider(t('Šířka'), widget.w, 1, 12 - widget.x, 1, (v) => (widget.w = v))}
-              {@render slider(t('Výška'), widget.h, 1, 6 - widget.y, 1, (v) => (widget.h = v))}
+              {@render slider(t('Sloupec'), widget.x + 1, 1, g.cols + 1 - widget.w, 1, (v) => (widget.x = v - 1))}
+              {@render slider(t('Řádek'), widget.y + 1, 1, g.rows + 1 - widget.h, 1, (v) => (widget.y = v - 1))}
+              {@render slider(t('Šířka'), widget.w, 1, g.cols - widget.x, 1, (v) => (widget.w = v))}
+              {@render slider(t('Výška'), widget.h, 1, g.rows - widget.y, 1, (v) => (widget.h = v))}
 
               {#if widget.type === 'clock'}
                 <label class="row">
@@ -1212,30 +1337,110 @@
                 {/each}
               </select>
             </label>
+            <h3>{t('Sada')}</h3>
+            <div class="packs">
+              <button class="pack" class:on={!deck.config?.pack} onclick={() => choosePack('')}>
+                <span class="pack-keys plain"><i></i><i></i><i></i><i></i></span>
+                <small>{t('Bez sady')}</small>
+              </button>
+              {#each packNames as name (name)}
+                {@const p = packs[name]}
+                <button class="pack" class:on={deck.config?.pack === name} onclick={() => choosePack(name)} title={packTitles[name]}>
+                  <span class="pack-keys shape-{p.shape ?? 'rounded'}">
+                    {#each ['star', 'mic', 'gamepad-2', 'heart'] as icon, n (n)}
+                      {@const sw = splitSwatch(swatchAt(p, n, 2))}
+                      <i
+                        class="look-{p.look} frame-{p.frame ?? 'none'}"
+                        style="--tint:{sw.background};--ink:{sw.ink ?? (p.look === 'filled' ? '#fff' : sw.background)};--keybg:{p.key ?? (p.look === 'filled' ? sw.background : '#2c2c2e')};--ornament:{p.ornament ?? 'rgba(255,255,255,0.32)'}"
+                      >
+                        <Ornament kind={p.skin ?? 'none'} />
+                        <b><Glyph name={icon} size={14} stroke={p.stroke ?? 2} /></b>
+                      </i>
+                    {/each}
+                  </span>
+                  <small>{packTitles[name]}</small>
+                </button>
+              {/each}
+            </div>
+
+            <h3>{t('Vzhled tlačítek')}</h3>
             <label class="row">
               <span>{t('Vzhled')}</span>
-              <select value={deck.config?.look ?? 'icon'} onchange={(e) => (deckConfig().look = str(e))}>
+              <select value={deck.config?.look ?? ''} onchange={(e) => setDeck('look', str(e))}>
+                <option value="">{deck.config?.pack ? t('Podle sady') : t('Barevná ikona')}</option>
                 {#each looks as [value, name] (value)}
                   <option {value}>{name}</option>
                 {/each}
               </select>
             </label>
-            {@render slider(t('Sloupce'), deck.config?.cols ?? 6, 1, 8, 1, (v) => (deckConfig().cols = v))}
+            <label class="row">
+              <span>{t('Ozdoba')}</span>
+              <select value={deck.config?.skin ?? ''} onchange={(e) => setDeck('skin', str(e))}>
+                <option value="">{deck.config?.pack ? t('Podle sady') : t('Žádná')}</option>
+                {#each skins as name (name)}
+                  <option value={name}>{skinNames[name]}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="row">
+              <span>{t('Rámeček')}</span>
+              <select value={deck.config?.frame ?? ''} onchange={(e) => setDeck('frame', str(e))}>
+                <option value="">{deck.config?.pack ? t('Podle sady') : t('Žádný')}</option>
+                {#each frames as name (name)}
+                  <option value={name}>{frameNames[name]}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="row">
+              <span>{t('Tvar')}</span>
+              <select value={deck.config?.shape ?? ''} onchange={(e) => setDeck('shape', str(e))}>
+                <option value="">{deck.config?.pack ? t('Podle sady') : t('Zaoblené')}</option>
+                {#each shapes as name (name)}
+                  <option value={name}>{shapeNames[name]}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="row">
+              <span>{t('Čáry ikon')}</span>
+              <select value={String(deck.config?.stroke ?? '')} onchange={(e) => setDeck('stroke', str(e) ? Number(str(e)) : '')}>
+                <option value="">{deck.config?.pack ? t('Podle sady') : t('Běžné')}</option>
+                {#each strokes as [width, name] (name)}
+                  <option value={String(width)}>{strokeNames[name]}</option>
+                {/each}
+              </select>
+            </label>
+            {@render slider(t('Velikost ikon'), deck.config?.iconScale ?? 100, 50, 160, 10, (v) => setDeck('iconScale', v === 100 ? '' : v), ' %')}
+
+            <h3>{t('Mřížka tlačítek')}</h3>
+            {@render slider(t('Sloupce'), deck.config?.cols ?? 6, 1, 12, 1, (v) => (deckConfig().cols = v))}
+            {@render slider(t('Řádky (0 = podle počtu)'), deck.config?.rows ?? 0, 0, 10, 1, (v) => setDeck('rows', v || ''))}
+            <label class="row">
+              <span>{t('Mezery')}</span>
+              <select value={deck.config?.gap ?? 'normal'} onchange={(e) => setDeck('gap', str(e) === 'normal' ? '' : str(e))}>
+                {#each gaps as name (name)}
+                  <option value={name}>{gapNames[name]}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="row">
+              <span>{t('Čtvercová tlačítka')}</span>
+              <input type="checkbox" checked={deck.config?.square === true} onchange={(e) => setDeck('square', on(e) || '')} />
+            </label>
             <label class="row">
               <span>{t('Popisky')}</span>
               <input type="checkbox" checked={deck.config?.labels !== false} onchange={(e) => (deckConfig().labels = on(e))} />
             </label>
+            <p class="hint">{@html t('Víc tlačítek na obrazovku: přidej sloupce a řádky, zmenši mezery a vypni popisky. Na záložce Rozložení můžeš panel roztáhnout přes celou stránku nebo stránce dát jemnější mřížku.')}</p>
 
             <div class="keys" style="grid-template-columns:repeat({deck.config?.cols ?? 6},1fr)">
               {#each keys as k, i (i)}
-                {@const Icon = icons[k.icon ?? 'square'] ?? icons.square}
                 <button class="keycap" class:on={i === picked} onclick={() => (picked = i)} title={k.label}>
                   {#if k.text}
                     <b>{k.text}</b>
                   {:else if k.image}
                     <img src={assetUrl(k.image)} alt="" />
                   {:else}
-                    <span style="color:{palette[k.color ?? ''] ?? k.color ?? '#fff'}"><Icon size={18} /></span>
+                    <span style="color:{palette[k.color ?? ''] ?? k.color ?? '#fff'}"><Glyph name={k.icon} size={18} /></span>
                   {/if}
                 </button>
               {/each}
@@ -1274,6 +1479,33 @@
                   <span>{t('Barva')}</span>
                   {@render swatches(key.color, (v) => setKey('color', v))}
                 </div>
+                <div class="row top">
+                  <span>{t('Barva ikony')}</span>
+                  {@render swatches(key.ink, (v) => setKey('ink', v))}
+                </div>
+                {#if key.color || key.ink}
+                  <div class="actions">
+                    <button class="btn" onclick={() => { setKey('color', ''); setKey('ink', ''); }}>{t('Barvy podle sady')}</button>
+                  </div>
+                {/if}
+                <label class="row">
+                  <span>{t('Ozdoba')}</span>
+                  <select value={key.skin ?? ''} onchange={(e) => setKey('skin', str(e) as DeckButton['skin'])}>
+                    <option value="">{t('Podle panelu')}</option>
+                    {#each skins as name (name)}
+                      <option value={name}>{skinNames[name]}</option>
+                    {/each}
+                  </select>
+                </label>
+                <label class="row">
+                  <span>{t('Rámeček')}</span>
+                  <select value={key.frame ?? ''} onchange={(e) => setKey('frame', str(e) as DeckButton['frame'])}>
+                    <option value="">{t('Podle panelu')}</option>
+                    {#each frames as name (name)}
+                      <option value={name}>{frameNames[name]}</option>
+                    {/each}
+                  </select>
+                </label>
                 <label class="row">
                   <span>{t('Tečka')}</span>
                   <select value={key.dot ?? ''} onchange={(e) => setKey('dot', str(e))}>
@@ -1298,13 +1530,24 @@
                 </label>
                 <div class="row top">
                   <span>{t('Ikona')}</span>
-                  <div class="icons">
-                    {#each iconNames as name (name)}
-                      {@const Icon = icons[name]}
-                      <button class:on={(key.icon ?? 'square') === name} title={name} aria-label={name} onclick={() => setKey('icon', name)}>
-                        <Icon size={18} />
-                      </button>
-                    {/each}
+                  <div class="picker">
+                    <input class="wide search" type="search" placeholder={t('Hledat ikonu (anglicky: mic, game, discord…)')} bind:value={iconQuery} />
+                    {#if !iconQuery.trim()}
+                      <div class="groups">
+                        {#each iconGroups as [group] (group)}
+                          <button class:on={iconGroup === group} onclick={() => (iconGroup = group)}>{groupNames[group] ?? group}</button>
+                        {/each}
+                      </div>
+                    {/if}
+                    <div class="icons">
+                      {#each shownIcons as name (name)}
+                        <button class:on={(key.icon ?? 'square') === name} title={brands[name]?.title ?? name} aria-label={name} onclick={() => setKey('icon', name)}>
+                          <Glyph {name} size={18} />
+                        </button>
+                      {:else}
+                        <span class="hint">{t('Nic nenalezeno')}</span>
+                      {/each}
+                    </div>
                   </div>
                 </div>
 
@@ -1471,6 +1714,8 @@
         {#if tab === 'layout' && page && phoneH}
           <Layout
             {page}
+            cols={g.cols}
+            rows={g.rows}
             gap={look.gap}
             width={phoneW}
             height={phoneH}
@@ -1985,6 +2230,112 @@
   }
   .swatch.on {
     box-shadow: 0 0 0 2px #161618, 0 0 0 4px #0a84ff;
+  }
+  .picker {
+    flex: 1;
+    min-width: 0;
+  }
+  .search {
+    width: 100%;
+    margin: 0 0 6px !important;
+  }
+  .groups {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 -2px 6px;
+  }
+  .groups button {
+    margin: 2px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: #2c2c2e;
+    color: #c7c7cc;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .groups button.on {
+    background: #f5f5f7;
+    color: #000;
+  }
+  .icons {
+    max-height: 210px;
+    overflow-y: auto;
+  }
+  .packs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .pack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 7px 6px 6px;
+    border-radius: 12px;
+    background: #1c1c1e;
+    border: 2px solid transparent;
+  }
+  .pack.on {
+    border-color: #0a84ff;
+  }
+  .pack small {
+    margin-top: 5px;
+    font-size: 11px;
+    color: #c7c7cc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .pack-keys {
+    display: grid;
+    grid-template-columns: repeat(2, 30px);
+    gap: 5px;
+  }
+  .pack-keys i {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: var(--keybg, #2c2c2e);
+    color: var(--ink, #fff);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .pack-keys i b {
+    position: relative;
+    z-index: 1;
+    display: grid;
+  }
+  .pack-keys.plain i {
+    background: #2c2c2e;
+  }
+  .pack-keys.shape-squircle i {
+    border-radius: 9px;
+  }
+  .pack-keys.shape-circle i {
+    border-radius: 50%;
+  }
+  .pack-keys.shape-square i {
+    border-radius: 2px;
+  }
+  .pack-keys i.look-glyph,
+  .pack-keys i.look-tinted {
+    color: var(--tint);
+  }
+  .pack-keys i.frame-bevel {
+    border: 2px solid rgba(255, 255, 255, 0.85);
+  }
+  .pack-keys i.frame-outline,
+  .pack-keys i.frame-double {
+    border: 1.5px solid var(--tint);
+  }
+  .pack-keys i.frame-glow {
+    border: 1.5px solid var(--tint);
+    box-shadow: 0 0 6px var(--tint);
   }
   .icons button {
     width: 30px;

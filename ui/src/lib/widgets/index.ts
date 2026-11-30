@@ -13,7 +13,8 @@ import Timer from './Timer.svelte';
 import Todo from './Todo.svelte';
 
 /** Widget registry: `type` in config.json → component. */
-export const widgets: Record<string, Component<{ def: WidgetDef }>> = {
+// Widgets get the page grid too; most ignore it.
+export const widgets: Record<string, Component<{ def: WidgetDef; grid?: { cols: number; rows: number } }>> = {
   ai: Ai,
   calendar: Calendar,
   clock: Clock,

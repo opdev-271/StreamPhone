@@ -2,6 +2,14 @@
 
 Versions follow [semantic versioning](https://semver.org/). Each version has a `vX.Y.Z` tag on GitHub; releases come with the Windows installer and the Android app.
 
+## 1.5.0 (not released yet)
+
+- **Key packs.** 18 ready-made styles for a deck with their own palettes: cozy pastel ones (cotton candy, lavender, sage, ocean, peach, mint, sunset, night sky, candy, coffee) that alternate a light and a dark key, and arcade, neon, cyber, terminal, retro, black-and-white, paper and gold. Picked in the editor with a preview.
+- **Ornaments, frames and shapes for keys:** clouds, waves, hills, sparkles, bubbles, stars, hearts, grid, scan lines, stripes, dots; a glossy rim, outline, neon glow, pressed-in or double frame; rounded, rounder, round or square keys; thin to bold icon lines and an icon size. Each key can override the deck.
+- **About 300 icons and 70 app logos** (Discord, Twitch, YouTube, Spotify, Steam, OBS…) in groups, with a search in the editor.
+- **More keys on a screen:** up to 12 columns, fixed rows, tight or loose spacing, square keys; ready key grids from 3 × 2 to 8 × 6 in the page gallery; pages can use a finer grid (18 × 9 or 24 × 12) for their widgets.
+- Nine new themes to go with the packs: cotton, lavender, sage, peach, nightsky, candy, mono, coffee, luxe.
+
 ## 1.4.2 (beta) – 2026-11-30
 
 - **Discord friends through your own bot.** Discord gives no app your friends list (only approved games may read it, and logging in with your own token breaks its terms), so the Discord widget can now use a bot of your own: create it once in Discord's Developer Portal, paste its token in the editor and invite it to the server your friends are on. The phone then shows who of them is online, what they play, which voice channel they sit in, and friends who are offline, greyed out. The editor walks through the setup and explains the limits; so does the README.

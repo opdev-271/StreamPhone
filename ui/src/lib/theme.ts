@@ -155,6 +155,53 @@ export const presets: Record<string, ThemeDef> = {
     card: { opacity: 0.8, blur: 1.2, radius: 1, depth: false },
     font: { family: "'Cascadia Mono', 'JetBrains Mono', 'Roboto Mono', Consolas, monospace" },
   },
+  // Cozy pastel looks to go with the key packs of the same names. A few soft
+  // dots in the wallpaper stand in for sparkles.
+  cotton: {
+    colors: { bg: '#2a1724', card: '#3a2132', cardHi: '#4a2b40', line: '#ffffff1f', text: '#fff2f8', dim: '#e8bcd3', mute: '#b48aa0', accent: '#f48fbf', ok: '#8fe3b0', warn: '#ffd27a', bad: '#ff7a8f' },
+    background: { fill: 'radial-gradient(circle at 18% 22%, #ffffff40 0 0.25vmin, transparent 0.4vmin), radial-gradient(circle at 78% 14%, #ffffff33 0 0.2vmin, transparent 0.35vmin), radial-gradient(circle at 64% 70%, #ffffff2b 0 0.2vmin, transparent 0.35vmin), linear-gradient(160deg, #f3a6c8 0%, #b86b9e 45%, #5a2f58 100%)' },
+    card: { opacity: 0.55, blur: 2, radius: 4.6 },
+  },
+  lavender: {
+    colors: { bg: '#1b1730', card: '#262042', cardHi: '#322a56', line: '#ffffff1f', text: '#f3efff', dim: '#c9bdf2', mute: '#9488c2', accent: '#a996ff', ok: '#8fe3c7', warn: '#ffd27a', bad: '#ff8aa0' },
+    background: { fill: 'radial-gradient(circle at 22% 30%, #ffffff3d 0 0.25vmin, transparent 0.4vmin), radial-gradient(circle at 82% 20%, #ffffff33 0 0.2vmin, transparent 0.35vmin), radial-gradient(circle at 48% 80%, #ffffff2b 0 0.2vmin, transparent 0.35vmin), linear-gradient(165deg, #b9a8f0 0%, #6f5fb8 50%, #2a2350 100%)' },
+    card: { opacity: 0.55, blur: 2, radius: 4.6 },
+  },
+  sage: {
+    colors: { bg: '#141c14', card: '#1f2a1d', cardHi: '#2a3827', line: '#ffffff1c', text: '#f0f6e9', dim: '#bfd2ae', mute: '#8aa07a', accent: '#9ccb7a', ok: '#9ccb7a', warn: '#f1cf72', bad: '#ff8a7a' },
+    background: { fill: 'linear-gradient(170deg, #b9d39d 0%, #5f7f4c 50%, #223020 100%)' },
+    card: { opacity: 0.6, blur: 2, radius: 4.6 },
+  },
+  peach: {
+    colors: { bg: '#2a1812', card: '#3a231b', cardHi: '#4a2e24', line: '#ffffff1f', text: '#fff3ec', dim: '#f3c6b2', mute: '#c3927e', accent: '#ff9b73', ok: '#9be3b4', warn: '#ffd27a', bad: '#ff7a7a' },
+    background: { fill: 'linear-gradient(160deg, #ffd2bb 0%, #f08f6e 45%, #6e3428 100%)' },
+    card: { opacity: 0.55, blur: 2, radius: 4.6 },
+  },
+  nightsky: {
+    colors: { bg: '#070a1f', card: '#10163a', cardHi: '#1a2250', line: '#ffffff1a', text: '#eef1ff', dim: '#aeb6e6', mute: '#6f78ad', accent: '#8fa2ff', ok: '#7fe3c0', warn: '#ffd76e', bad: '#ff7f9a' },
+    background: { fill: 'radial-gradient(circle at 12% 18%, #ffffffaa 0 0.18vmin, transparent 0.3vmin), radial-gradient(circle at 34% 8%, #ffffff88 0 0.14vmin, transparent 0.25vmin), radial-gradient(circle at 70% 26%, #ffffffaa 0 0.2vmin, transparent 0.32vmin), radial-gradient(circle at 88% 12%, #ffffff77 0 0.14vmin, transparent 0.25vmin), radial-gradient(circle at 56% 60%, #ffffff66 0 0.14vmin, transparent 0.25vmin), radial-gradient(circle at 22% 78%, #ffffff77 0 0.16vmin, transparent 0.28vmin), radial-gradient(ellipse at 70% 110%, #3b2f7a 0%, transparent 60%), linear-gradient(180deg, #050816 0%, #141a4a 100%)' },
+    card: { opacity: 0.6, blur: 1.6, radius: 4.2 },
+  },
+  candy: {
+    colors: { bg: '#1c1430', card: '#2a1f45', cardHi: '#382a5c', line: '#ffffff22', text: '#ffffff', dim: '#d9cff7', mute: '#a597cf', accent: '#ff7eb6', ok: '#5ee6a0', warn: '#ffc94d', bad: '#ff6b81' },
+    background: { fill: 'linear-gradient(135deg, #ff9ecf 0%, #a98bff 35%, #55c8ff 70%, #5ee6a0 100%)' },
+    card: { opacity: 0.5, blur: 2.5, radius: 5.2 },
+  },
+  mono: {
+    colors: { bg: '#0c0c0d', card: '#161617', cardHi: '#222224', line: '#ffffff14', text: '#f2f2f2', dim: '#a8a8a8', mute: '#6a6a6a', accent: '#f2f2f2', ok: '#d8d8d8', warn: '#bdbdbd', bad: '#ff5a5a' },
+    card: { radius: 2.4, depth: false },
+  },
+  coffee: {
+    colors: { bg: '#1a120c', card: '#261a12', cardHi: '#33241a', line: '#ffffff1a', text: '#f7ece0', dim: '#d6bea2', mute: '#9c8167', accent: '#d9a46a', ok: '#a9d48a', warn: '#f2c46b', bad: '#f07a62' },
+    background: { fill: 'linear-gradient(160deg, #6f4a2f 0%, #2b1b10 100%)' },
+    card: { opacity: 0.75, blur: 1.2 },
+  },
+  luxe: {
+    colors: { bg: '#0d0b07', card: '#17130b', cardHi: '#221b10', line: '#e9c46a33', text: '#f6ecd2', dim: '#cdb88a', mute: '#8c7a52', accent: '#e9c46a', ok: '#b7d48a', warn: '#e9c46a', bad: '#e57a5a' },
+    background: { fill: 'radial-gradient(ellipse at 50% -10%, #3a2e14 0%, #0d0b07 65%)' },
+    card: { radius: 2.4, depth: false },
+    font: { family: "Georgia, 'Times New Roman', serif" },
+  },
   glass: {
     background: { fill: 'linear-gradient(140deg, #1b2a4a 0%, #3b2a5c 50%, #16404a 100%)' },
     card: { opacity: 0.45, blur: 2.5, radius: 3.4 },

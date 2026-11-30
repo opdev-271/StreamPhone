@@ -1,41 +1,72 @@
 <script lang="ts">
   import { buzz, conn } from '../conn.svelte';
-  import { icons } from '../icons';
+  import Glyph from '../Glyph.svelte';
+  import Ornament from '../Ornament.svelte';
+  import { gapScale, packs, splitSwatch, swatchAt, type Frame, type Gap, type Shape, type Skin } from '../deckstyle';
   import { assetUrl, color, withOpacity } from '../theme';
   import type { DeckButton, KeyLook, WidgetDef } from '../types';
 
-  let { def }: { def: WidgetDef } = $props();
+  let { def, grid = { cols: 12, rows: 6 } }: { def: WidgetDef; grid?: { cols: number; rows: number } } = $props();
 
-  const buttons = $derived((def.config?.buttons ?? []) as DeckButton[]);
-  const cols = $derived((def.config?.cols as number) ?? 6);
-  const rows = $derived(Math.max(1, Math.ceil(buttons.length / cols)));
-  const labels = $derived(def.config?.labels !== false);
+  const c = $derived(def.config ?? {});
+  const buttons = $derived((c.buttons ?? []) as DeckButton[]);
+  const cols = $derived(Math.max(1, Math.min(12, (c.cols as number) ?? 6)));
+  // Fixed rows keep the keys the same size however many there are.
+  const rows = $derived(Math.max(1, Math.ceil(buttons.length / cols), (c.rows as number) ?? 0));
+  const labels = $derived(c.labels !== false);
+  const pack = $derived(packs[c.pack as string]);
+  const gap = $derived(gapScale[(c.gap as Gap) ?? 'normal'] ?? 1);
+  const square = $derived(c.square === true);
+  const stroke = $derived((c.stroke as number) ?? pack?.stroke ?? 2.1);
+
   // Unless set, the picture grows with the key: roughly 38 % of its height.
   const iconSize = $derived.by(() => {
-    const set = def.config?.iconSize as number | undefined;
+    const set = c.iconSize as number | undefined;
     if (set) return set;
-    const keyHeight = ((def.h / 6) * 93 - (rows - 1) * 2) / rows;
-    return Math.round(Math.min(15, Math.max(6.5, keyHeight * 0.38)) * 10) / 10;
+    const keyHeight = ((def.h / grid.rows) * 93 - (rows - 1) * 2 * gap) / rows;
+    const scale = ((c.iconScale as number) ?? 100) / 100;
+    return Math.round(Math.min(15, Math.max(3.2, keyHeight * 0.38 * scale)) * 10) / 10;
   });
-  const deckLook = $derived((def.config?.look as KeyLook) ?? 'icon');
 
-  const lookOf = (b: DeckButton): KeyLook => b.look ?? deckLook;
+  const lookOf = (b: DeckButton): KeyLook => b.look ?? (c.look as KeyLook) ?? pack?.look ?? 'icon';
+  const skinOf = (b: DeckButton): Skin => b.skin ?? (c.skin as Skin) ?? pack?.skin ?? 'none';
+  const frameOf = (b: DeckButton): Frame => b.frame ?? (c.frame as Frame) ?? pack?.frame ?? 'none';
+  const shapeOf = (): Shape => (c.shape as Shape) ?? pack?.shape ?? 'rounded';
 
-  function style(b: DeckButton) {
+  function style(b: DeckButton, i: number) {
     const look = lookOf(b);
-    const tint = color(b.color);
+    const fromPack = pack ? splitSwatch(swatchAt(pack, i, cols)) : undefined;
+    const tint = color(b.color) ?? fromPack?.background;
+    const ink = color(b.ink) ?? (b.color ? undefined : fromPack?.ink);
     const vars: string[] = [];
     // A coloured tile needs some colour; a bare glyph follows the text colour.
     if (tint) vars.push(`--tint:${tint}`);
     else if (look !== 'glyph') vars.push('--tint:#636366');
+    if (ink) vars.push(`--ink:${ink}`);
     if (look === 'tinted') vars.push(`--wash:${withOpacity(tint ?? '#8e8e93', 0.2)}`);
-    const bg = color(b.background);
+    const bg = color(b.background) ?? pack?.key;
     if (bg) vars.push(`--key:${bg}`);
-    const label = color(b.labelColor);
+    const label = color(b.labelColor) ?? ink;
     if (label) vars.push(`--label:${label}`);
+    const ornament = color(c.ornament as string) ?? pack?.ornament;
+    if (ornament) vars.push(`--ornament:${ornament}`);
     vars.push(`--icon:${iconSize}vmin`);
     return vars.join(';');
   }
+
+  // Square keys: as big as the smaller side of their cell allows. CSS alone
+  // cannot keep a grid cell's content square in both directions.
+  let el = $state<HTMLDivElement>();
+  let boxW = $state(0);
+  let boxH = $state(0);
+  const side = $derived.by(() => {
+    if (!square || !el || !boxW || !boxH) return 0;
+    const css = getComputedStyle(el);
+    const gx = parseFloat(css.columnGap) || 0;
+    const gy = parseFloat(css.rowGap) || 0;
+    // A little air so rings and glows around the key stay inside its cell.
+    return Math.max(0, Math.floor(Math.min((boxW - (cols - 1) * gx) / cols, (boxH - (rows - 1) * gy) / rows) * 0.92));
+  });
 
   let failed = $state<number | null>(null);
 
@@ -50,16 +81,23 @@
   }
 </script>
 
-<div class="deck" style="grid-template-columns:repeat({cols},minmax(0,1fr));grid-template-rows:repeat({rows},minmax(0,1fr))">
+<div
+  class="deck shape-{shapeOf()}"
+  class:square
+  bind:this={el}
+  bind:clientWidth={boxW}
+  bind:clientHeight={boxH}
+  style="grid-template-columns:repeat({cols},minmax(0,1fr));grid-template-rows:repeat({rows},minmax(0,1fr));--deck-gap:calc(var(--gap) * {gap})"
+>
   {#each buttons as b, i (i)}
-    {@const Icon = icons[b.icon ?? 'square'] ?? icons.square}
     <button
-      class="key {lookOf(b)}"
+      class="key {lookOf(b)} frame-{frameOf(b)}"
       class:failed={failed === i}
-      style={style(b)}
+      style="{style(b, i)}{side ? `;width:${side}px;height:${side}px` : ''}"
       aria-label={b.label || b.text}
       onclick={() => press(i)}
     >
+      <Ornament kind={skinOf(b)} />
       {#if b.dot}
         <span class="dot" style="color:{color(b.dot)}"></span>
       {/if}
@@ -71,7 +109,7 @@
       {:else if b.image}
         <img class="tile pic" src={assetUrl(b.image)} alt="" draggable="false" />
       {:else}
-        <span class="tile"><Icon size="58%" strokeWidth={2.1} /></span>
+        <span class="tile"><Glyph name={b.icon} {stroke} /></span>
       {/if}
       {#if labels && b.label}
         <span class="name">{b.label}</span>
@@ -83,9 +121,15 @@
 <style>
   .deck {
     display: grid;
-    grid-gap: var(--gap);
+    grid-gap: var(--deck-gap, var(--gap));
     min-width: 0;
     min-height: 0;
+  }
+  /* Square keys: each one as tall as it is wide, centred in its cell. */
+  .square .key {
+    justify-self: center;
+    align-self: center;
+    margin: 0;
   }
   .key {
     --tint: var(--text);
@@ -106,6 +150,10 @@
     padding: 1vmin;
     transition: transform 0.4s var(--spring), filter 0.2s;
   }
+  .key > :global(:not(.orn)) {
+    position: relative;
+    z-index: 1;
+  }
   .key:active {
     transform: scale(0.93);
     filter: brightness(1.3);
@@ -114,6 +162,59 @@
   .key.failed {
     border-color: var(--bad);
     animation: shake 0.3s;
+  }
+
+  /* Shapes. */
+  .shape-squircle .key {
+    border-radius: 24%;
+  }
+  .shape-circle .key {
+    border-radius: 50%;
+  }
+  .shape-square .key {
+    border-radius: 0.6vmin;
+  }
+
+  /* Frames. */
+  .frame-bevel {
+    border: 0.55vmin solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      inset 0 0 0 0.25vmin rgba(255, 255, 255, 0.35),
+      inset 0 -0.9vmin 1.4vmin rgba(0, 0, 0, 0.16),
+      0 0.9vmin 1.8vmin rgba(0, 0, 0, 0.3);
+  }
+  .frame-outline {
+    border: 0.35vmin solid var(--tint);
+    box-shadow: none;
+  }
+  .frame-glow {
+    border: 0.3vmin solid var(--tint);
+    box-shadow:
+      0 0 1.6vmin var(--tint),
+      inset 0 0 1.2vmin var(--tint);
+  }
+  .frame-glow .tile,
+  .frame-glow .text {
+    filter: drop-shadow(0 0 1vmin var(--tint));
+  }
+  .frame-inset {
+    border-color: rgba(0, 0, 0, 0.35);
+    box-shadow:
+      inset 0 0.8vmin 1.4vmin rgba(0, 0, 0, 0.35),
+      inset 0 -0.3vmin 0 rgba(255, 255, 255, 0.18);
+  }
+  .frame-double {
+    border: 0.3vmin solid var(--tint);
+    box-shadow:
+      0 0 0 0.6vmin var(--bg),
+      0 0 0 0.95vmin var(--tint),
+      0 0.9vmin 1.6vmin rgba(0, 0, 0, 0.4);
+  }
+  .frame-double.key {
+    margin: 1vmin;
+  }
+  .frame-none {
+    border-color: transparent;
   }
 
   /* The picture on a key: by default a coloured rounded tile with a white
@@ -125,7 +226,7 @@
     display: grid;
     place-items: center;
     border-radius: 27%;
-    color: #fff;
+    color: var(--ink, #fff);
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 70%), var(--tint);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0.8vmin 1.8vmin rgba(0, 0, 0, 0.35);
   }
@@ -139,7 +240,7 @@
   .glyph .tile:not(.pic) {
     background: none;
     box-shadow: none;
-    color: var(--tint);
+    color: var(--ink, var(--tint));
   }
   .glyph .tile:not(.pic) :global(svg) {
     width: 86%;
@@ -153,7 +254,7 @@
   .tinted .tile:not(.pic) {
     background: none;
     box-shadow: none;
-    color: var(--tint);
+    color: var(--ink, var(--tint));
   }
   .tinted .tile:not(.pic) :global(svg) {
     width: 86%;
@@ -163,8 +264,11 @@
   /* filled: the whole key is the colour. */
   .filled {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 70%), var(--tint);
+    --label-default: rgba(255, 255, 255, 0.92);
+  }
+  .filled.frame-none,
+  .filled:not([class*='frame-']) {
     border-color: rgba(255, 255, 255, 0.18);
-    --label: rgba(255, 255, 255, 0.92);
   }
   .filled .tile:not(.pic) {
     background: none;
@@ -176,22 +280,22 @@
   }
   .filled .text,
   .filled .caption {
-    color: #fff;
+    color: var(--ink, #fff);
   }
 
   /* Text keys: SCENE 1, BRB, LIVE… */
   .text {
-    font-size: 8.6vmin;
+    font-size: calc(var(--icon) * 0.92);
     font-weight: 800;
     line-height: 1;
     letter-spacing: -0.02em;
-    color: var(--tint);
+    color: var(--ink, var(--tint));
     max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
   }
   .text.long {
-    font-size: 5.6vmin;
+    font-size: calc(var(--icon) * 0.6);
     letter-spacing: 0;
   }
   .caption {
@@ -214,7 +318,7 @@
     margin-top: 1.5vmin;
     font-size: 2.6vmin;
     font-weight: 600;
-    color: var(--label, var(--dim));
+    color: var(--label, var(--label-default, var(--dim)));
     max-width: 100%;
     white-space: nowrap;
     overflow: hidden;

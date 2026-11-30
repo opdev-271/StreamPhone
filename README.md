@@ -383,7 +383,7 @@ Your own pictures and fonts go into `%APPDATA%\StreamPhone\assets` (created auto
 }
 ```
 
-Built-in themes: `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (light), `terminal`, `neon`, `cyber`, `redteam`, `blueteam` (the three security looks: square panels, a monospaced face, a grid behind them), `glass`.
+Built-in themes: `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (light), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (the three security looks: square panels, a monospaced face, a grid behind them), `glass`.
 
 | Part | Items |
 |---|---|
@@ -417,7 +417,27 @@ Clock (`config`): `format` (`"24h"` or `"12h"`), `seconds`, `date`, `size`, `wei
 
 Media player (`config`): `artBackground` (`false` stops tinting the card with the blurred album cover). System (`config`): `graph` (`false` hides the graph).
 
-Deck (`config`): `cols`, `labels` (`false` hides the labels), `iconSize`, `look`.
+Deck (`config`):
+
+| Option | Meaning |
+|---|---|
+| `pack` | a ready-made style with its own palette: `cotton`, `lavender`, `sage`, `ocean`, `peach`, `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Two-tone packs alternate a light and a dark key like a checkerboard. |
+| `look` | `icon`, `glyph`, `tinted`, `filled` (see the button table) |
+| `skin` | an ornament drawn into each key: `clouds`, `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `grid`, `scanlines`, `stripes`, `dots` |
+| `frame` | `bevel` (a glossy rim), `outline`, `glow` (neon), `inset`, `double` |
+| `shape` | `rounded`, `squircle`, `circle`, `square` |
+| `stroke` | line width of the icons, e.g. `1.4` (thin) to `2.8` (bold) |
+| `iconScale` | icon size in per cent of the automatic one; `iconSize` sets it in `vmin` |
+| `cols`, `rows` | the key grid, up to 12 columns; `rows` keeps the keys the same size however many there are |
+| `gap` | `tight`, `normal`, `loose` |
+| `square` | `true` keeps every key square |
+| `labels` | `false` hides the labels |
+
+Whatever a pack sets, the deck's own options and each key's own `color`, `look`, `skin` and `frame` win over it. The editor's **Buttons** tab shows all of it with previews, and the gallery behind **+** on the Layout tab has ready key grids from 3 × 2 to 8 × 6.
+
+**Page grid:** a page lays its widgets out on 12 × 6 places, or on a finer `"grid": "18x9"` or `"24x12"`. Switching in the editor keeps the widgets where they are on the screen.
+
+**Icons:** about 300 line icons in groups (stream, media, sound, apps, system, editing, symbols, arrows, development) and some 70 app logos (Discord, Twitch, YouTube, Spotify, Steam, OBS…). The editor has a search. The logos come from [Simple Icons](https://simpleicons.org/) (CC0); the brands belong to their owners.
 
 A button:
 
@@ -431,6 +451,8 @@ A button:
 | `dot` | a coloured dot above the text (e.g. `"red"` for `LIVE`) |
 | `color` | the colour of the icon or text |
 | `look` | `icon` (a coloured tile with a white symbol), `glyph` (the symbol only), `tinted`, `filled` (the whole key coloured) |
+| `skin`, `frame` | this key's own ornament and frame |
+| `ink` | the colour of the symbol and label, where the look uses one |
 | `background`, `labelColor` | the colour of the key and of its label |
 
 Colours can be written as a code (`#ff453a`) or by name anywhere: `red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown`, `gray`, `graphite`, `white`, `black`.

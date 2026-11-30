@@ -8,6 +8,8 @@
   // grid, so a box here covers the widget it stands for.
   let {
     page,
+    cols: COLS = 12,
+    rows: ROWS = 6,
     gap,
     width,
     height,
@@ -17,6 +19,8 @@
     onchange,
   }: {
     page: PageDef;
+    cols?: number;
+    rows?: number;
     /** Space between widgets, in the dashboard's units (1 = 1 % of the height). */
     gap: number;
     width: number;
@@ -27,8 +31,6 @@
     onchange: (id: string, rect: Rect) => void;
   } = $props();
 
-  const COLS = 12;
-  const ROWS = 6;
 
   // Same numbers as `.page` in Page.svelte.
   const unit = $derived(height / 100);
@@ -74,7 +76,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="grid"
-  style="padding:{side}px {side}px {bottom}px;grid-gap:{space}px"
+  style="padding:{side}px {side}px {bottom}px;grid-gap:{space}px;grid-template-columns:repeat({COLS},minmax(0,1fr));grid-template-rows:repeat({ROWS},minmax(0,1fr))"
   onpointerdown={() => onselect(null)}
 >
   {#each Array(COLS * ROWS) as _, i (i)}
@@ -107,8 +109,6 @@
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: repeat(6, minmax(0, 1fr));
     background: rgba(0, 0, 0, 0.45);
     user-select: none;
     touch-action: none;

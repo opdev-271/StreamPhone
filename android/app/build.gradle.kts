@@ -13,8 +13,8 @@ android {
         // Android 8: the oldest phones the dashboard itself supports.
         minSdk = 26
         targetSdk = 37
-        versionCode = 10402
-        versionName = "1.4.2"
+        versionCode = 10500
+        versionName = "1.5.0"
     }
 
     buildFeatures {
