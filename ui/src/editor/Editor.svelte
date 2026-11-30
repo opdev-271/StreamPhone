@@ -373,7 +373,7 @@
       await api('/api/update/install', { method: 'POST' });
     } catch {
       installing = false;
-      updateProblem = t('Aktualizace se nepovedla. Stáhni instalátor ze stránky vydání.');
+      updateProblem = t('Aktualizace se nepovedla. Stáhni instalátor ze stránky vydání; když ho Windows zablokuje (Smart App Control), používej zatím tuhle verzi.');
     }
   }
 

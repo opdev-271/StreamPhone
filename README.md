@@ -6,6 +6,8 @@ An old Android phone as a touch panel for your computer. It connects with a USB 
 
 > **1.4 is a beta** (currently 1.4.2). The ready-made pages, the security themes (`cyber`, `redteam`, `blueteam`), pairing by typing the code and iPhone in the browser are new in it and still being tried out. The latest stable version is [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); the beta is on the [releases page](https://github.com/opdev-271/StreamPhone/releases) as a pre-release.
 
+> **Windows 11 with Smart App Control on may refuse to run StreamPhone.** The program is not code-signed yet, and Smart App Control decides about every unsigned file on its own: on the same computer one version ran and the next one was blocked. If Windows says *"Smart App Control blocked an app that may be unsafe"*, see [Smart App Control](#smart-app-control) for what you can do. Signed releases are planned. Windows 10, and Windows 11 with Smart App Control off (the usual case), are not affected.
+
 ![The home page on the phone](docs/141-home-en.png)
 
 What it does:
@@ -82,8 +84,12 @@ Other ways to pair, if you prefer: **Scan QR code** in the phone app and point i
 Smart App Control is a Windows 11 feature that only lets through apps that are signed by a known publisher or that Microsoft's service considers well known. StreamPhone is not signed yet, so on a computer where it is **On**, Windows may refuse to run the installer or the app: *"Smart App Control blocked an app that may be unsafe"*. Unlike SmartScreen, it offers no way to allow a single app.
 
 - **Check it:** Windows Security → App & browser control → Smart App Control settings. It says On, Evaluation or Off. Only "On" blocks; many computers have it Off, and Windows 10 does not have it at all.
-- **If it blocks StreamPhone**, the only way to run it for now is to turn Smart App Control off on that page. Think before you do: it protects the whole computer, and on most versions of Windows it cannot be turned back on without resetting or reinstalling Windows. If you would rather keep it, wait for a signed release.
-- **What we know:** on the one computer where this was tried with Smart App Control on, the 1.4.1 and 1.4.2 programs built by GitHub started, but the 1.5.0 agent was blocked while its installer still started. The verdict comes from Microsoft's service, per file, so every new version may land either way until the releases are code-signed.
+- **If it blocks StreamPhone**, there are three ways, from the safest:
+  1. **Wait for a signed release.** Code signing is planned; then Smart App Control lets StreamPhone through.
+  2. **Try an older version** from the [releases](https://github.com/opdev-271/StreamPhone/releases). Smart App Control judges every file separately, so an older version may run where a newer one does not (the phone app works with it the same way).
+  3. **Turn Smart App Control off** on the page above. Think before you do: it protects the whole computer, and on most versions of Windows it cannot be turned back on without resetting or reinstalling Windows.
+- **It can hit the update too.** Even when one version runs, the next one may be blocked. If **Update** in the editor fails, or Windows blocks the new installer, keep using the version you have and see the release page.
+- **What we know:** on the one computer where this was tried with Smart App Control on, 1.4.1 and 1.4.2 ran. Of the 1.5.0 builds, one had its command-line agent blocked and its installer let through; the next build of the same version had it the other way round, the app and the installer blocked. So nobody can promise that a given unsigned version runs until the releases are code-signed.
 - **Building from source** on such a computer does not work: Smart App Control blocks the helper programs the Rust compiler creates. The releases are therefore built by GitHub Actions (`.github/workflows/build.yml`).
 
 ### The Windows app

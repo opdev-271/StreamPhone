@@ -6,6 +6,8 @@ Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kab
 
 > **Verze 1.4 je beta** (aktuálně 1.4.2). Hotové stránky, bezpečnostní vzhledy (`cyber`, `redteam`, `blueteam`), párování opsáním kódu a iPhone v prohlížeči jsou v ní nové a ještě se zkoušejí. Poslední stabilní verze je [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); betu najdeš mezi [vydáními](https://github.com/opdev-271/StreamPhone/releases) jako předběžné vydání.
 
+> **Windows 11 se zapnutým Smart App Control (Inteligentní řízení aplikací) může StreamPhone odmítnout spustit.** Program zatím není digitálně podepsaný a Smart App Control rozhoduje o každém nepodepsaném souboru zvlášť: na stejném počítači jedna verze běžela a další byla zablokovaná. Když Windows napíše *„Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“*, podívej se do části [Smart App Control](#smart-app-control), co se dá dělat. Podepsaná vydání plánujeme. Windows 10 a Windows 11 s vypnutým Smart App Control (což je běžné) se to netýká.
+
 ![Domovská stránka na telefonu](docs/141-home-cs.png)
 
 Co umí:
@@ -81,8 +83,12 @@ Další způsoby párování, kdyby ti vyhovovaly víc: **Naskenovat QR kód** v
 Smart App Control (česky Inteligentní řízení aplikací) je funkce Windows 11, která pustí jen aplikace podepsané známým vydavatelem nebo takové, které služba Microsoftu považuje za dobře známé. StreamPhone zatím podepsaný není, takže na počítači, kde je tahle funkce **zapnutá**, může Windows odmítnout spustit instalátor nebo aplikaci: *„Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“*. Na rozdíl od SmartScreenu nenabízí možnost povolit jednu aplikaci.
 
 - **Jak to zjistit:** Zabezpečení Windows → Řízení aplikací a prohlížečů → Nastavení Inteligentního řízení aplikací. Uvidíš Zapnuto, Vyhodnocování nebo Vypnuto. Blokuje jen „Zapnuto“; hodně počítačů ho má vypnuté a Windows 10 ho nemá vůbec.
-- **Když StreamPhone blokuje**, jediná cesta, jak ho teď spustit, je Smart App Control na té stránce vypnout. Rozmysli si to: chrání celý počítač a na většině verzí Windows nejde znovu zapnout bez obnovení nebo přeinstalace Windows. Jestli si ho chceš nechat, počkej na podepsané vydání.
-- **Co víme:** na jediném počítači, kde se to se zapnutým Smart App Control zkoušelo, se programy verzí 1.4.1 a 1.4.2 sestavené na GitHubu spustily, ale agenta verze 1.5.0 zablokoval, i když jeho instalátor se spustit dal. Verdikt dává služba Microsoftu pro každý soubor zvlášť, takže každá nová verze může dopadnout jinak, dokud vydání nebudou digitálně podepsaná.
+- **Když StreamPhone blokuje**, jsou tři cesty, od nejbezpečnější:
+  1. **Počkat na podepsané vydání.** Digitální podpis plánujeme; pak Smart App Control StreamPhone pustí.
+  2. **Zkusit starší verzi** z [vydání](https://github.com/opdev-271/StreamPhone/releases). Smart App Control posuzuje každý soubor zvlášť, takže starší verze může běžet tam, kde novější ne (aplikace v telefonu s ní funguje stejně).
+  3. **Smart App Control vypnout** na stránce výše. Rozmysli si to: chrání celý počítač a na většině verzí Windows nejde znovu zapnout bez obnovení nebo přeinstalace Windows.
+- **Může zasáhnout i aktualizaci.** I když jedna verze běží, další může být zablokovaná. Když **Aktualizovat** v editoru selže nebo Windows zablokuje nový instalátor, používej dál verzi, kterou máš, a podívej se na stránku vydání.
+- **Co víme:** na jediném počítači, kde se to se zapnutým Smart App Control zkoušelo, verze 1.4.1 a 1.4.2 běžely. U verze 1.5.0 měl jeden build zablokovaného agenta pro příkazovou řádku a instalátor prošel; další build téže verze to měl obráceně, zablokovanou aplikaci i instalátor. Nikdo tedy nemůže slíbit, že konkrétní nepodepsaná verze poběží, dokud vydání nebudou podepsaná.
 - **Sestavení ze zdrojů** na takovém počítači nefunguje: Smart App Control blokuje pomocné programy, které si překladač Rustu vytváří. Vydání proto sestavuje GitHub Actions (`.github/workflows/build.yml`).
 
 ### Aplikace pro Windows

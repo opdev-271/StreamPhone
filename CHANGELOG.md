@@ -9,6 +9,7 @@ Versions follow [semantic versioning](https://semver.org/). Each version has a `
 - **About 300 icons and 70 app logos** (Discord, Twitch, YouTube, Spotify, Steam, OBS…) in groups, with a search in the editor.
 - **More keys on a screen:** up to 12 columns, fixed rows, tight or loose spacing, square keys; ready key grids from 3 × 2 to 8 × 6 in the page gallery; pages can use a finer grid (18 × 9 or 24 × 12) for their widgets.
 - **Updates.** The computer app and the Android app look for a newer version on GitHub at start (the computer also every 6 hours). On Windows the editor installs it with one click: the installer is downloaded from GitHub, checked against GitHub's digest and started. The phone offers the new APK. Stable users are offered stable versions, beta users betas too; the editor can switch checks off or betas on and off.
+- **Known issue: Smart App Control.** The releases are not code-signed yet. On Windows 11 with Smart App Control on, Windows may block the installer, the app or an update, differently for each build. The README explains the options; signed releases are planned.
 - Nine new themes to go with the packs: cotton, lavender, sage, peach, nightsky, candy, mono, coffee, luxe.
 
 ## 1.4.2 (beta) – 2026-11-30
