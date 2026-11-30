@@ -89,6 +89,8 @@ Smart App Control (česky Inteligentní řízení aplikací) je funkce Windows 1
 - **Co víme:** na jediném počítači, kde se to se zapnutým Smart App Control zkoušelo, verze 1.4.1 a 1.4.2 běžely. U verze 1.5.0 měl jeden build zablokovaného agenta pro příkazovou řádku a instalátor prošel; další build téže verze to měl obráceně, zablokovanou aplikaci i instalátor. Nikdo tedy nemůže slíbit, že konkrétní nepodepsaná verze poběží, dokud vydání nebudou podepsaná.
 - **Sestavení ze zdrojů** na takovém počítači nefunguje: Smart App Control blokuje pomocné programy, které si překladač Rustu vytváří. Vydání proto sestavuje GitHub Actions (`.github/workflows/build.yml`).
 
+**Další problémy a jejich řešení** a formulář k vyplnění, když nic nepomůže: [TROUBLESHOOTING.cs.md](TROUBLESHOOTING.cs.md) (ve všech sedmi jazycích) a `StreamPhone-problem-report.xlsx`.
+
 ### Aplikace pro Windows
 
 ![Aplikace pro Windows](docs/windows-app.png)

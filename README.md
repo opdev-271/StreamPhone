@@ -90,6 +90,8 @@ Smart App Control is a Windows 11 feature that only lets through apps that are s
 - **What we know:** on the one computer where this was tried with Smart App Control on, 1.4.1 and 1.4.2 ran. Of the 1.5.0 builds, one had its command-line agent blocked and its installer let through; the next build of the same version had it the other way round, the app and the installer blocked. So nobody can promise that a given unsigned version runs until the releases are code-signed.
 - **Building from source** on such a computer does not work: Smart App Control blocks the helper programs the Rust compiler creates. The releases are therefore built by GitHub Actions (`.github/workflows/build.yml`).
 
+**More problems and their fixes**, and a report form to fill in when nothing helps: [TROUBLESHOOTING.md](TROUBLESHOOTING.md) (in all seven languages) and `StreamPhone-problem-report.xlsx`.
+
 ### The Windows app
 
 ![The Windows app](docs/windows-app-en.png)
