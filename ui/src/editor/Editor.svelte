@@ -277,6 +277,14 @@
     }
   }
 
+  // While a Discord widget is selected, keep the bot's state fresh.
+  $effect(() => {
+    if (tab !== 'layout' || widget?.type !== 'discord') return;
+    loadBot();
+    const timer = setInterval(loadBot, 3000);
+    return () => clearInterval(timer);
+  });
+
   // While the tab is open, keep the code and the list fresh: a phone that has
   // just paired shows up, and a used or expired code is replaced.
   $effect(() => {
@@ -320,6 +328,49 @@
     ai: [5, 4],
     models: [4, 4],
     discord: [4, 6],
+  };
+
+  // ---- Discord bot ------------------------------------------------------------
+  type BotReport = { configured: boolean; status: string; name: string | null; invite: boolean; servers: { name: string; members: number; online: number }[] };
+  let discordBot = $state<BotReport | null>(null);
+  let botToken = $state('');
+  let botProblem = $state('');
+
+  async function loadBot() {
+    try {
+      discordBot = await (await api('/api/discord')).json();
+    } catch {
+      /* the status line already says the agent is unreachable */
+    }
+  }
+
+  async function saveBot() {
+    botProblem = '';
+    try {
+      discordBot = await (await api('/api/discord', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: botToken }) })).json();
+      botToken = '';
+    } catch {
+      botProblem = t('Tohle není token bota. Zkopíruj ho v Developer Portalu v části Bot (Reset Token).');
+    }
+  }
+
+  async function forgetBot() {
+    if (!confirm(t('Odebrat bota? Token se z počítače smaže; bot zůstane v Discordu, dokud ho tam nesmažeš.'))) return;
+    await api('/api/discord', { method: 'DELETE' }).catch(() => {});
+    loadBot();
+  }
+
+  function discordOpen(what: 'portal' | 'invite') {
+    api('/api/discord/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ what }) }).catch(() => {});
+  }
+
+  const botStates: Record<string, [string, string]> = {
+    off: [t('Nenastaven'), '#8e8e93'],
+    connecting: [t('Připojuji…'), '#ff9f0a'],
+    online: [t('Připojen'), '#30d158'],
+    token: [t('Discord odmítl token'), '#ff453a'],
+    intents: [t('Chybí intenty'), '#ff453a'],
+    offline: [t('Discord je nedostupný, zkouším znovu'), '#ff9f0a'],
   };
 
   // Where the agent's program is, for the commands other tools have to run.
@@ -862,7 +913,52 @@
                   <span>{t('Zavibrovat, když přijdou')}</span>
                   <input type="checkbox" checked={widget.config?.notify !== false} onchange={(e) => setOption('notify', on(e), true)} />
                 </label>
-                <p class="hint">{@html t('Discord cizím aplikacím seznam přátel nevydává. Widget proto čte veřejný „widget serveru“: správce ho zapne v <code>Nastavení serveru → Widget</code>, kde je i ID serveru. Pak je vidět, kdo je na serveru online, co hraje a v jakém hlasovém kanálu sedí. Jména přátel piš tak, jak je Discord na serveru ukazuje; budou nahoře a zvýrazněná.')}</p>
+                <p class="hint">{@html t('Jména přátel piš tak, jak je Discord ukazuje (uživatelské jméno, zobrazované jméno nebo přezdívka na serveru). Budou nahoře a zvýrazněná.')}</p>
+
+                <h3>{t('Přátelé přes vlastního bota')}</h3>
+                <p class="hint first">{@html t('<strong>Proč ne rovnou tvůj seznam přátel:</strong> Discord ho cizím aplikacím nedává. Smí ho číst jen hry přes Discord Social SDK, a to až po schválení Discordem; přihlášení tvým vlastním tokenem porušuje pravidla Discordu a hrozí za něj zablokování účtu. StreamPhone proto umí jen dvě povolené cesty: veřejný widget serveru (jen kdo je online) a tvého vlastního bota, který vidí všechny lidi na serverech, kam ho pozveš, i ty offline. Přátelé, kteří s botem nesdílí žádný server, vidět nebudou.')}</p>
+                {#if discordBot}
+                  <div class="row">
+                    <span style="flex:1">{t('Stav bota')}</span>
+                    <output style="flex:none;color:{botStates[discordBot.status]?.[1] ?? '#8e8e93'}">{botStates[discordBot.status]?.[0] ?? discordBot.status}</output>
+                  </div>
+                  {#if discordBot.status === 'intents'}
+                    <p class="hint first">{@html t('V Developer Portalu otevři svou aplikaci → <code>Bot</code> a zapni <code>Presence Intent</code> a <code>Server Members Intent</code>. Pak ulož změny.')}</p>
+                  {/if}
+                  {#if discordBot.configured}
+                    {#if discordBot.name}
+                      <div class="row"><span style="flex:1">Bot</span><output style="flex:none">{discordBot.name}</output></div>
+                    {/if}
+                    {#each discordBot.servers as s (s.name)}
+                      <div class="row"><span style="flex:1">{s.name}</span><output style="flex:none">{t('{n} online z {m}', { n: s.online, m: s.members })}</output></div>
+                    {/each}
+                    <div class="actions">
+                      {#if discordBot.invite}<button class="btn" onclick={() => discordOpen('invite')}>{t('Pozvat bota na server')}</button>{/if}
+                      <button class="btn" onclick={() => discordOpen('portal')}>Developer Portal</button>
+                      <button class="btn danger" onclick={forgetBot}>{t('Odebrat bota')}</button>
+                    </div>
+                  {:else}
+                    <ol class="hint steps">
+                      <li>{@html t('Otevři <strong>Developer Portal</strong> (tlačítko níže), přihlas se svým Discordem a klikni na <code>New Application</code>. Pojmenuj ji třeba StreamPhone.')}</li>
+                      <li>{@html t('Vlevo otevři <code>Bot</code>, zapni <code>Presence Intent</code> a <code>Server Members Intent</code> a ulož změny.')}</li>
+                      <li>{@html t('Na stejné stránce klikni na <code>Reset Token</code>, token zkopíruj a vlož ho sem. Nikomu ho neposílej: kdo ho má, ovládá tvého bota.')}</li>
+                      <li>{@html t('Po uložení klikni na <strong>Pozvat bota na server</strong> a vyber server, kde jsou tví přátelé. Stačí i vlastní soukromý server, na který je pozveš.')}</li>
+                      <li>{@html t('Nahoře do pole <strong>Jména</strong> napiš přátele, které chceš vidět.')}</li>
+                    </ol>
+                    <div class="row">
+                      <input class="wide" style="margin-left:0" type="password" autocomplete="off" placeholder={t('Token bota')} bind:value={botToken} />
+                      <button class="btn" onclick={saveBot} disabled={!botToken.trim()}>{t('Uložit')}</button>
+                    </div>
+                    {#if botProblem}<p class="problem" style="margin:8px 0 0">{botProblem}</p>{/if}
+                    <div class="actions">
+                      <button class="btn" onclick={() => discordOpen('portal')}>{t('Otevřít Developer Portal')}</button>
+                    </div>
+                  {/if}
+                  <p class="hint">{@html t('Token zůstává jen v tomto počítači (soubor <code>discord-bot.json</code> u nastavení), do telefonu se neposílá. Bot nic nepíše ani nemaže, jen se dívá, kdo je online.')}</p>
+                {/if}
+
+                <h3>{t('Nebo widget serveru')}</h3>
+                <p class="hint first">{@html t('Bez bota: správce serveru zapne <code>Nastavení serveru → Widget</code>, kde je i ID serveru, a to zadej výše do části Servery. Uvidíš jen ty, kdo jsou právě online, nejvýš 100 lidí.')}</p>
               {:else if widget.type === 'models'}
                 <label class="row">
                   <span>{t('Nadpis')}</span>
@@ -1656,6 +1752,13 @@
     font-size: 17px;
     font-weight: 700;
     letter-spacing: 0.18em;
+  }
+  .steps {
+    margin: 4px 0 10px;
+    padding-left: 18px;
+  }
+  .steps li {
+    margin: 4px 0;
   }
   .badge {
     margin-left: 6px;

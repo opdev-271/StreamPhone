@@ -55,6 +55,10 @@ const table: Table = {
   'Žádná relace neběží': ['No session is running', 'Žiadna relácia nebeží', 'Keine Sitzung aktiv', 'Żadna sesja nie działa', 'No hay sesiones activas', 'Aucune session en cours'],
 
   // Discord
+  'Discord odmítl token bota': ['Discord turned the bot\'s token down', 'Discord odmietol token bota', 'Discord hat den Token des Bots abgelehnt', 'Discord odrzucił token bota', 'Discord rechazó el token del bot', 'Discord a refusé le jeton du bot'],
+  'Bot potřebuje zapnuté intenty Presence a Server Members': ['The bot needs the Presence and Server Members intents switched on', 'Bot potrebuje zapnuté intenty Presence a Server Members', 'Der Bot braucht die Intents Presence und Server Members', 'Bot potrzebuje włączonych intencji Presence i Server Members', 'El bot necesita los intents Presence y Server Members activados', 'Le bot a besoin des intents Presence et Server Members'],
+  'Bot zatím není na žádném serveru': ['The bot is not on any server yet', 'Bot zatiaľ nie je na žiadnom serveri', 'Der Bot ist noch auf keinem Server', 'Bot nie jest jeszcze na żadnym serwerze', 'El bot aún no está en ningún servidor', 'Le bot n\'est encore sur aucun serveur'],
+  'Offline': ['Offline', 'Offline', 'Offline', 'Offline', 'Desconectado', 'Hors ligne'],
   'Server nemá zapnutý widget': ['The server has its widget turned off', 'Server nemá zapnutý widget', 'Das Server-Widget ist deaktiviert', 'Serwer ma wyłączony widżet', 'El servidor tiene el widget desactivado', 'Le widget du serveur est désactivé'],
   'Server s tímto ID neexistuje': ['No server has this ID', 'Server s týmto ID neexistuje', 'Kein Server mit dieser ID', 'Serwer o tym ID nie istnieje', 'No existe un servidor con este ID', 'Aucun serveur avec cet identifiant'],
   'Discord není dostupný': ['Discord is unreachable', 'Discord nie je dostupný', 'Discord ist nicht erreichbar', 'Discord jest niedostępny', 'Discord no está disponible', 'Discord est inaccessible'],

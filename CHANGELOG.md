@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org/). Each version has a `vX.Y.Z` tag on GitHub; releases come with the Windows installer and the Android app.
 
+## 1.4.2 (beta) – 2026-11-30
+
+- **Discord friends through your own bot.** Discord gives no app your friends list (only approved games may read it, and logging in with your own token breaks its terms), so the Discord widget can now use a bot of your own: create it once in Discord's Developer Portal, paste its token in the editor and invite it to the server your friends are on. The phone then shows who of them is online, what they play, which voice channel they sit in, and friends who are offline, greyed out. The editor walks through the setup and explains the limits; so does the README.
+- The bot's token stays on the PC (`discord-bot.json`), never in the config and never on the phone. The bot has no permissions; it only watches who is online.
+- Friends are matched by user name, display name or server nickname. A person on two servers is listed once.
+
 ## 1.4.1 (beta) – 2026-11-29
 
 - **Computer on a network cable, phone on Wi-Fi.** The agent now listens on every private address of the computer (one per adapter: cable, Wi-Fi) instead of only the one it reaches the internet through, and still works when the computer has no internet at all. With several addresses, the Connection tab lets you choose which one the QR code leads to.

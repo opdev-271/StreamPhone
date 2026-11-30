@@ -30,6 +30,8 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/info", get(info))
         .route("/api/pairing", get(pairing_info).post(pairing_renew))
         .route("/api/firewall", post(open_firewall))
+        .route("/api/discord", get(discord_bot).put(discord_token).delete(discord_forget))
+        .route("/api/discord/open", post(discord_open))
         .route("/api/devices", get(devices))
         .route("/api/devices/{id}", axum::routing::delete(forget_device))
         .route("/api/assets", get(list_assets))
@@ -172,6 +174,54 @@ async fn open_firewall(State(app): State<Arc<App>>) -> Response {
         Ok(Ok(())) => Json(json!({ "ok": true })).into_response(),
         Ok(Err(err)) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()).into_response(),
         Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()).into_response(),
+    }
+}
+
+/// The Discord bot's state, for the editor. The token itself never leaves.
+async fn discord_bot(State(app): State<Arc<App>>) -> Response {
+    Json(app.discord.bot.report()).into_response()
+}
+
+#[derive(serde::Deserialize)]
+struct TokenBody {
+    token: String,
+}
+
+async fn discord_token(State(app): State<Arc<App>>, Json(body): Json<TokenBody>) -> Response {
+    let token = body.token.trim().trim_start_matches("Bot ").trim().to_owned();
+    if !crate::discord::valid_token(&token) {
+        return (StatusCode::BAD_REQUEST, "this is not a Discord bot token").into_response();
+    }
+    match app.discord.bot.set_token(Some(token)) {
+        Ok(()) => discord_bot(State(app)).await,
+        Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, format!("the token was not saved: {err}")).into_response(),
+    }
+}
+
+async fn discord_forget(State(app): State<Arc<App>>) -> Response {
+    match app.discord.bot.set_token(None) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()).into_response(),
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct OpenBody {
+    what: String,
+}
+
+/// Opens Discord's page for creating the bot, or the one that invites it to a
+/// server, in the PC's browser. Only these two addresses, built here.
+async fn discord_open(State(app): State<Arc<App>>, Json(body): Json<OpenBody>) -> Response {
+    let url = match body.what.as_str() {
+        "portal" => Some("https://discord.com/developers/applications".to_owned()),
+        "invite" => app.discord.bot.invite_url(),
+        _ => None,
+    };
+    let Some(url) = url else { return StatusCode::NOT_FOUND.into_response() };
+    match tokio::task::spawn_blocking(move || crate::platform::launch(&url, None)).await {
+        Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
+        _ => (StatusCode::INTERNAL_SERVER_ERROR, "the browser did not open").into_response(),
     }
 }
 

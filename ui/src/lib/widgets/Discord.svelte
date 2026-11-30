@@ -10,32 +10,51 @@
 
   const servers = $derived(conn.data['discord.servers'] as DiscordServer[] | undefined);
   const title = $derived((def.config?.title as string) || 'Discord');
-  const configured = $derived(((def.config?.servers as string[] | undefined) ?? []).some((id) => id.trim()));
+  const configured = $derived(((def.config?.servers as string[] | undefined) ?? []).some((id) => id.trim()) || (servers?.length ?? 0) > 0);
 
   // Friends are matched by the name Discord shows, ignoring case.
   const friends = $derived(new Set(((def.config?.friends as string[] | undefined) ?? []).map((n) => n.trim().toLowerCase()).filter(Boolean)));
   const onlyFriends = $derived(def.config?.onlyFriends === true && friends.size > 0);
-  const isFriend = (m: DiscordMember) => friends.has(m.name.toLowerCase());
+  // The bot knows every name a person goes by; the server widget only one.
+  const isFriend = (m: DiscordMember) => (m.handles?.length ? m.handles : [m.name.toLowerCase()]).some((name) => friends.has(name));
+  const away = (m: DiscordMember) => m.status === 'offline';
 
-  function listed(server: DiscordServer) {
-    const members = onlyFriends ? server.members.filter(isFriend) : server.members;
-    // Friends first, then people in voice, then the rest by name.
-    return [...members].sort(
-      (a, b) => Number(isFriend(b)) - Number(isFriend(a)) || Number(!!b.voice) - Number(!!a.voice) || a.name.localeCompare(b.name),
-    );
-  }
+  // One person on two servers is listed once, on the first.
+  const lists = $derived.by(() => {
+    const seen = new Set<string>();
+    return (servers ?? []).map((server) => {
+      const members = (onlyFriends ? server.members.filter(isFriend) : server.members).filter((m) => {
+        if (!m.id) return true;
+        if (seen.has(m.id)) return false;
+        seen.add(m.id);
+        return true;
+      });
+      // Friends online first, then people in voice, the rest by name, offline friends last.
+      members.sort(
+        (a, b) =>
+          Number(away(a)) - Number(away(b)) ||
+          Number(isFriend(b)) - Number(isFriend(a)) ||
+          Number(!!b.voice) - Number(!!a.voice) ||
+          a.name.localeCompare(b.name),
+      );
+      return { server, members };
+    });
+  });
 
   const problems: Record<string, string> = {
     disabled: 'Server nemá zapnutý widget',
     unknown: 'Server s tímto ID neexistuje',
     offline: 'Discord není dostupný',
+    token: 'Discord odmítl token bota',
+    intents: 'Bot potřebuje zapnuté intenty Presence a Server Members',
+    noserver: 'Bot zatím není na žádném serveru',
   };
 
   // A friend came online: let the hand on the desk know.
   let known: Set<string> | undefined;
   $effect(() => {
     if (!servers) return;
-    const now = new Set(servers.flatMap((s) => s.members.filter(isFriend).map((m) => `${s.id}/${m.name.toLowerCase()}`)));
+    const now = new Set(servers.flatMap((s) => s.members.filter((m) => isFriend(m) && !away(m)).map((m) => m.id ?? `${s.id}/${m.name.toLowerCase()}`)));
     if (known && def.config?.notify !== false) {
       for (const who of now) {
         if (!known.has(who)) {
@@ -60,7 +79,7 @@
     {:else if !servers}
       <div class="quiet">{t('Zjišťuji…')}</div>
     {:else}
-      {#each servers as server (server.id)}
+      {#each lists as { server, members } (server.id)}
         <div class="server">
           <span class="name">{server.name || server.id}</span>
           {#if !server.problem}<span class="count">{t('{n} online', { n: server.online })}</span>{/if}
@@ -68,7 +87,7 @@
         {#if server.problem}
           <div class="quiet">{t(problems[server.problem])}</div>
         {:else}
-          {#each listed(server) as m (m.name)}
+          {#each members as m (m.id ?? m.name)}
             <div class="member {m.status}" class:friend={isFriend(m)}>
               <span class="face">
                 {#if m.avatar}<img src="/discord/avatar/{m.avatar}" alt="" loading="lazy" />{/if}
@@ -76,7 +95,7 @@
               </span>
               <span class="who">
                 <span class="nick">{m.name}</span>
-                {#if m.activity}<span class="doing">{m.activity}</span>{/if}
+                {#if away(m)}<span class="doing">{t('Offline')}</span>{:else if m.activity}<span class="doing">{m.activity}</span>{/if}
               </span>
               {#if m.voice}
                 <span class="voice">
@@ -143,6 +162,10 @@
   }
   .dnd {
     --tone: var(--bad);
+  }
+  .offline {
+    --tone: var(--mute);
+    opacity: 0.55;
   }
   .face {
     position: relative;

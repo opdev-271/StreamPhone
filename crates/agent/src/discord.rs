@@ -1,10 +1,17 @@
 //! Who is online on Discord.
 //!
-//! Discord does not let third-party apps read a user's friends list, so this
-//! uses the one public source there is: a server's widget. When a server's
-//! admin switches the widget on (Server Settings → Widget), Discord lists the
-//! members who are online, without any login. For a group of friends on a
-//! shared server that is exactly "who is online".
+//! Discord does not let third-party apps read a user's friends list (see
+//! `bot.rs` for why). Two sources stand in for it:
+//!
+//! - a server's public widget: when a server's admin switches it on (Server
+//!   Settings → Widget), Discord lists the members who are online, without any
+//!   login;
+//! - the user's own Discord bot (`bot.rs`), which sees everybody on the servers
+//!   it was invited to, offline friends included.
+
+mod bot;
+
+pub(crate) use bot::valid_token;
 
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
@@ -27,7 +34,7 @@ const MAX_AVATARS: usize = 300;
 const EVERY: Duration = Duration::from_secs(30);
 
 #[derive(Serialize, Clone, Default)]
-struct Server {
+pub(crate) struct Server {
     id: String,
     name: String,
     /// Members online, as Discord counts them (the list itself stops at 100).
@@ -36,12 +43,15 @@ struct Server {
     /// Why there is no list: `disabled`, `unknown`, `offline`.
     #[serde(skip_serializing_if = "Option::is_none")]
     problem: Option<&'static str>,
+    /// `bot` when the list comes from the user's own bot.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source: Option<&'static str>,
 }
 
 #[derive(Serialize, Clone)]
-struct Member {
+pub(crate) struct Member {
     name: String,
-    /// `online`, `idle` or `dnd`.
+    /// `online`, `idle`, `dnd`, or `offline` (only from the bot, for friends).
     status: String,
     /// What they are playing or doing, when Discord tells.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -53,6 +63,15 @@ struct Member {
     /// Key for `/discord/avatar/{key}`.
     #[serde(skip_serializing_if = "Option::is_none")]
     avatar: Option<String>,
+    /// Discord's user id, from the bot; the same person on two servers is one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    /// Every name the person goes by (user name, display name, server nick),
+    /// lower case, for matching the friends typed in the editor.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    handles: Vec<String>,
+    #[serde(skip)]
+    friend: bool,
 }
 
 /// A picture: its media type and bytes.
@@ -63,6 +82,7 @@ pub struct Discord {
     /// Avatar key → where to fetch it, and the picture once fetched.
     avatars: Mutex<HashMap<String, (String, Option<Picture>)>>,
     last: Mutex<HashMap<String, Server>>,
+    pub(crate) bot: bot::Bot,
 }
 
 /// The API root; overridable so tests can point at a stand-in server.
@@ -115,6 +135,9 @@ fn parse(id: &str, body: &Value) -> (Server, Vec<(String, String)>) {
                         voice: channels.get(&text(m, "channel_id")).cloned().unwrap_or_default(),
                         muted: flag("self_mute") || flag("mute") || flag("self_deaf") || flag("deaf"),
                         avatar,
+                        id: None,
+                        handles: Vec::new(),
+                        friend: false,
                     }
                 })
                 .filter(|m| !m.name.is_empty())
@@ -129,6 +152,7 @@ fn parse(id: &str, body: &Value) -> (Server, Vec<(String, String)>) {
         online: body.get("presence_count").and_then(Value::as_u64).unwrap_or(members.len() as u64),
         members,
         problem: None,
+        source: None,
     };
     (server, avatars)
 }
@@ -208,7 +232,19 @@ impl Discord {
     }
 }
 
+/// Sends the phone the bot's servers, then the widget servers the bot does not cover.
+fn publish(app: &App, ids: &[String]) {
+    let friends = app.config.read().unwrap().discord_friends();
+    let (mut servers, avatars) = app.discord.bot.servers(&friends);
+    app.discord.remember(avatars);
+    let covered: Vec<String> = servers.iter().map(|s| s.id.clone()).collect();
+    let last = app.discord.last.lock().unwrap();
+    servers.extend(ids.iter().filter(|id| !covered.contains(id)).filter_map(|id| last.get(id)).cloned());
+    app.hub.publish(SERVERS, &servers);
+}
+
 pub fn spawn(app: Arc<App>) {
+    tokio::spawn(bot::run(app.clone()));
     tokio::spawn(async move {
         let mut due = Duration::ZERO;
         let mut asked: Vec<String> = Vec::new();
@@ -225,16 +261,18 @@ pub fn spawn(app: Arc<App>) {
             }
             if due > Duration::ZERO {
                 due = due.saturating_sub(Duration::from_secs(1));
-                // The hub forgets idle topics; keep the last answer available.
-                let last = app.discord.last.lock().unwrap();
-                let servers: Vec<&Server> = ids.iter().filter_map(|id| last.get(id)).collect();
-                app.hub.publish(SERVERS, &servers);
+                // The hub forgets idle topics, and the bot's list changes any moment.
+                publish(&app, &ids);
                 continue;
             }
             due = EVERY;
             asked = ids.clone();
 
             for id in &ids {
+                // The bot knows more about this server than its widget.
+                if app.discord.bot.covers(id) {
+                    continue;
+                }
                 let wanted = id.clone();
                 let Ok(fetched) = spawn_blocking(move || fetch(&wanted)).await else { continue };
                 let server = match fetched {
@@ -248,9 +286,7 @@ pub fn spawn(app: Arc<App>) {
                 };
                 app.discord.last.lock().unwrap().insert(id.clone(), server);
             }
-            let last = app.discord.last.lock().unwrap();
-            let servers: Vec<&Server> = ids.iter().filter_map(|id| last.get(id)).collect();
-            app.hub.publish(SERVERS, &servers);
+            publish(&app, &ids);
         }
     });
 }

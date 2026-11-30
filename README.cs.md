@@ -4,7 +4,7 @@
 
 Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kabelem nebo přes Wi-Fi. Na počítači běží aplikace s editorem, na telefonu aplikace StreamPhone nebo jen prohlížeč.
 
-> **Verze 1.4 je beta** (aktuálně 1.4.1). Hotové stránky, bezpečnostní vzhledy (`cyber`, `redteam`, `blueteam`), párování opsáním kódu a iPhone v prohlížeči jsou v ní nové a ještě se zkoušejí. Poslední stabilní verze je [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); betu najdeš mezi [vydáními](https://github.com/opdev-271/StreamPhone/releases) jako předběžné vydání.
+> **Verze 1.4 je beta** (aktuálně 1.4.2). Hotové stránky, bezpečnostní vzhledy (`cyber`, `redteam`, `blueteam`), párování opsáním kódu a iPhone v prohlížeči jsou v ní nové a ještě se zkoušejí. Poslední stabilní verze je [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); betu najdeš mezi [vydáními](https://github.com/opdev-271/StreamPhone/releases) jako předběžné vydání.
 
 ![Domovská stránka na telefonu](docs/141-home-cs.png)
 
@@ -312,12 +312,39 @@ Jen adresy `http://`, bez přihlašování. Pokud máš v LM Studiu zapnuté tok
 
 ## Discord
 
-Widget `discord` ukazuje, kdo je online na vybraných serverech: stav (online, nepřítomen, nerušit), co kdo hraje a v jakém hlasovém kanálu sedí. Přátele, které vyjmenuješ, řadí nahoru, zvýrazní je a zavibruje, když některý přijde.
+Widget `discord` ukazuje, kdo je online: stav (online, nepřítomen, nerušit), co kdo hraje a v jakém hlasovém kanálu sedí. Přátele, které vyjmenuješ, řadí nahoru, zvýrazní je a zavibruje, když některý přijde.
 
-Discord cizím aplikacím seznam přátel nevydává (je vyhrazený schváleným partnerům) a přihlášení osobním tokenem porušuje jeho podmínky. Widget proto čte veřejný **widget serveru**, který nevyžaduje žádné přihlášení:
+### Proč neukazuje rovnou tvůj seznam přátel
+
+Tohle zatím nefunguje tak, jak bychom chtěli. **Discord cizím aplikacím tvůj seznam přátel nedává.** Smí ho číst jen hry postavené na Discord Social SDK, a to až po schválení Discordem (oprávnění `relationships.read`). Šlo by se k němu dostat přihlášením tokenem tvého vlastního účtu, ale to je takzvaný „self-bot“, který podmínky Discordu zakazují, a Discord za to může účet zablokovat. StreamPhone to nedělá.
+
+Zbývají dvě cesty, které Discord dovoluje, a obě vidí **servery**, ne tvůj seznam přátel:
+
+| | Vlastní bot (doporučeno) | Widget serveru |
+|---|---|---|
+| Koho uvidíš | všechny na serverech, kde je bot | jen ty, kdo jsou právě online, nejvýš 100 |
+| Přátelé offline | ano, šedě | ne |
+| Nastavení | jednou vytvořit bota (5 minut) a pozvat ho na server | správce serveru zapne widget |
+| Přátelé bez společného serveru | nejsou vidět | nejsou vidět |
+
+Kamarád se tedy ukáže, jen když je na serveru s tvým botem (nebo na serveru se zapnutým widgetem). Nejjednodušší je založit malý soukromý server pro sebe a přátele a pozvat tam bota.
+
+### Vlastní bot
+
+1. V aplikaci na počítači vyber widget Discord (záložka Rozložení) a klikni na **Otevřít Developer Portal**, nebo jdi na <https://discord.com/developers/applications>. Přihlas se svým Discordem a klikni na **New Application**; pojmenuj ji třeba StreamPhone.
+2. Vlevo otevři **Bot**. Zapni **Presence Intent** a **Server Members Intent** a ulož změny.
+3. Na stejné stránce klikni na **Reset Token**, token zkopíruj, vlož ho v nastavení widgetu do pole **Token bota** a klikni na **Uložit**. Nikomu ho neposílej: kdo ho má, ovládá bota.
+4. Stav se změní na *Připojen*. Klikni na **Pozvat bota na server** a vyber server, kde jsou tví přátelé (potřebuješ tam právo *Spravovat server*; na vlastním serveru ho máš).
+5. Do pole **Jména** napiš přátele: uživatelské jméno, zobrazované jméno nebo přezdívku na serveru.
+
+Token zůstává v počítači v `%APPDATA%\StreamPhone\discord-bot.json` (jako prostý text, podobně jako heslo uložené v souboru), nikdy v `config.json` a nikdy v telefonu. Bot nemá žádná oprávnění: nic nepíše ani nemaže, jen vidí, kdo je online. **Odebrat bota** v editoru smaže token z počítače; samotného bota zrušíš smazáním aplikace v Developer Portalu.
+
+Když stav hlásí *Chybí intenty*, vynechal jsi krok 2. *Discord odmítl token* znamená, že token byl mezitím resetovaný nebo je špatně vložený: vlož nový.
+
+### Widget serveru (bez bota)
 
 1. Správce serveru zapne `Nastavení serveru → Widget → Povolit widget serveru`.
-2. Na stejné stránce je **ID serveru**. To zadej do widgetu (v editoru, nebo ručně).
+2. Na stejné stránce je **ID serveru**. To zadej ve widgetu do části **Servery**.
 
 ```json
 { "id": "social-discord", "type": "discord", "x": 0, "y": 0, "w": 4, "h": 6,
@@ -326,14 +353,14 @@ Discord cizím aplikacím seznam přátel nevydává (je vyhrazený schváleným
 
 | Volba | Význam |
 |---|---|
-| `servers` | až pět ID serverů |
-| `friends` | jména tak, jak je Discord na serveru ukazuje (na velikosti písmen nezáleží) |
+| `servers` | až pět ID serverů se zapnutým widgetem (pro servery, kde je bot, není potřeba) |
+| `friends` | jména tak, jak je Discord ukazuje (na velikosti písmen nezáleží) |
 | `onlyFriends` | ukázat jen vyjmenované přátele |
-| `notify` | zavibrovat, když přítel přijde online (výchozí ano) |
+| `notify` | zavibrovat, když přítel přijde (výchozí zapnuto) |
 
-Omezení daná Discordem: funguje jen pro servery se zapnutým widgetem, seznam má nejvýš 100 lidí, obnovuje se zhruba po minutě a neukazuje lidi offline ani ty, kdo se skrývají. Agent se na Discord ptá jen tehdy, když je widget na telefonu vidět, a to jednou za 30 sekund. K tomu potřebuje PC připojení k internetu; telefon ne, obrázky profilů mu předává agent.
+Omezení widgetu serveru dané Discordem: ukáže nejvýš 100 lidí, obnovuje se zhruba jednou za minutu a nevidí lidi offline ani ty, kdo se tváří jako offline. Agent se ptá jen tehdy, když je widget na některém telefonu vidět, jednou za 30 vteřin. Bot po připojení sleduje změny průběžně. Počítač v obou případech potřebuje internet; telefon ne, profilové obrázky mu předá agent.
 
-Ztlumení mikrofonu a sluchátek v Discordu ovládneš tlačítkem s akcí `keys`: v Discordu si v `Nastavení → Klávesové zkratky` nastav zkratku a tutéž dej tlačítku.
+Ztlumení mikrofonu nebo sluchátek v Discordu jde tlačítkem s akcí `keys`: v Discordu nastav zkratku v `Nastavení → Klávesové zkratky` a tlačítku dej stejnou.
 
 ## Noční režim
 

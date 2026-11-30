@@ -166,6 +166,21 @@ impl Config {
         ids
     }
 
+    /// The friends typed into `discord` widgets, lower case.
+    pub fn discord_friends(&self) -> Vec<String> {
+        let mut names: Vec<String> = Vec::new();
+        for widget in self.pages.iter().flat_map(|p| &p.widgets).filter(|w| w.kind == "discord") {
+            for name in widget.config.get("friends").and_then(Value::as_array).into_iter().flatten() {
+                let name = name.as_str().unwrap_or("").trim().to_lowercase();
+                if !name.is_empty() && !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+        }
+        names.truncate(100);
+        names
+    }
+
     /// Whether phones may connect over Wi-Fi (after pairing).
     pub fn wireless(&self) -> bool {
         self.extra.get("wireless").and_then(Value::as_bool) == Some(true)

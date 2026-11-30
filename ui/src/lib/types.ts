@@ -114,12 +114,17 @@ export interface AiSession {
 
 export interface DiscordMember {
   name: string;
-  status: 'online' | 'idle' | 'dnd' | string;
+  /** `offline` only comes from the user's own bot, for friends. */
+  status: 'online' | 'idle' | 'dnd' | 'offline' | string;
   activity?: string;
   /** Voice channel they sit in. */
   voice?: string;
   muted: boolean;
   avatar?: string;
+  /** Discord user id (from the bot): one person on two servers is shown once. */
+  id?: string;
+  /** Every name the person goes by, lower case. */
+  handles?: string[];
 }
 
 export interface DiscordServer {

@@ -4,7 +4,7 @@
 
 An old Android phone as a touch panel for your computer. It connects with a USB cable or over Wi-Fi. A desktop app with an editor runs on the computer; the phone runs the StreamPhone app, or just a browser.
 
-> **1.4 is a beta** (currently 1.4.1). The ready-made pages, the security themes (`cyber`, `redteam`, `blueteam`), pairing by typing the code and iPhone in the browser are new in it and still being tried out. The latest stable version is [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); the beta is on the [releases page](https://github.com/opdev-271/StreamPhone/releases) as a pre-release.
+> **1.4 is a beta** (currently 1.4.2). The ready-made pages, the security themes (`cyber`, `redteam`, `blueteam`), pairing by typing the code and iPhone in the browser are new in it and still being tried out. The latest stable version is [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); the beta is on the [releases page](https://github.com/opdev-271/StreamPhone/releases) as a pre-release.
 
 ![The home page on the phone](docs/141-home-en.png)
 
@@ -313,12 +313,39 @@ Without any setting it watches LM Studio at `http://127.0.0.1:1234` and Ollama a
 
 ## Discord
 
-The `discord` widget shows who is online on chosen servers: status (online, idle, do not disturb), what they play and which voice channel they are in. Friends you list are sorted first and highlighted, and the phone buzzes when one comes online.
+The `discord` widget shows who is online: status (online, idle, do not disturb), what they play and which voice channel they are in. Friends you list are sorted first and highlighted, and the phone buzzes when one comes online.
 
-Discord does not give other apps your friends list (it is reserved for approved partners), and signing in with a personal token breaks its terms. The widget therefore reads the public **server widget**, which needs no login:
+### Why it does not simply show your friends list
+
+This is the part that does not work the way one would want. **Discord does not give your friends list to other apps.** Only games built on Discord's Social SDK may read it, and only after Discord approves them (the `relationships.read` permission). Logging in with your own account's token would get at it, but that is a "self-bot", forbidden by Discord's terms, and Discord can ban the account for it. StreamPhone does not do that.
+
+What is left are the two ways Discord allows, and both see **servers**, not your friends list:
+
+| | Your own bot (recommended) | Server widget |
+|---|---|---|
+| Who you see | everybody on the servers the bot is on | only those online right now, at most 100 |
+| Offline friends | yes, greyed out | no |
+| Setup | create a bot once (5 minutes), invite it to a server | a server admin turns the widget on |
+| Friends on no shared server | not visible | not visible |
+
+So a friend shows up only if they are on a server with your bot (or on a server with the widget on). The simple way: make a small private server for you and your friends and invite the bot there.
+
+### Your own bot
+
+1. In the Windows app select the Discord widget (Layout tab) and click **Open the Developer Portal**, or go to <https://discord.com/developers/applications>. Sign in with your Discord and click **New Application**; name it StreamPhone, for example.
+2. On the left open **Bot**. Switch on **Presence Intent** and **Server Members Intent** and save the changes.
+3. On the same page click **Reset Token**, copy the token and paste it into **Bot token** in the widget's settings, then **Save**. Never send the token to anyone: whoever has it controls the bot.
+4. The status turns to *Connected*. Click **Invite the bot to a server** and pick the server your friends are on (you need the *Manage Server* right there; on your own server you have it).
+5. Type your friends into **Names**: their user name, display name or server nickname.
+
+The token stays on the PC in `%APPDATA%\StreamPhone\discord-bot.json` (plain text, like a password saved in a file), never in `config.json` and never on the phone. The bot has no permissions: it writes and deletes nothing, it only sees who is online. **Remove the bot** in the editor deletes the token from the PC; delete the application in the Developer Portal to get rid of the bot itself.
+
+If the status says *Intents missing*, step 2 was skipped. *Discord turned the token down* means the token was reset or mistyped: paste a fresh one.
+
+### Server widget (no bot)
 
 1. A server admin turns on `Server Settings → Widget → Enable Server Widget`.
-2. The **Server ID** is on the same page. Enter it in the widget (in the editor, or by hand).
+2. The **Server ID** is on the same page. Enter it under **Servers** in the widget.
 
 ```json
 { "id": "social-discord", "type": "discord", "x": 0, "y": 0, "w": 4, "h": 6,
@@ -327,12 +354,12 @@ Discord does not give other apps your friends list (it is reserved for approved 
 
 | Option | Meaning |
 |---|---|
-| `servers` | up to five server IDs |
-| `friends` | names as Discord shows them on the server (case does not matter) |
+| `servers` | up to five server IDs with the widget on (not needed for servers the bot is on) |
+| `friends` | names as Discord shows them (case does not matter) |
 | `onlyFriends` | show only the listed friends |
 | `notify` | buzz when a friend comes online (on by default) |
 
-Limits set by Discord: it works only for servers with the widget enabled, lists at most 100 people, refreshes about once a minute and shows neither offline people nor those who appear offline. The agent asks Discord only while the widget is visible on a phone, once every 30 seconds. The PC needs an internet connection for that; the phone does not, as the agent passes the profile pictures on.
+Limits of the server widget, set by Discord: it lists at most 100 people, refreshes about once a minute and shows neither offline people nor those who appear offline. The agent asks only while the widget is visible on a phone, once every 30 seconds. The bot, once connected, follows changes live. Either way the PC needs an internet connection; the phone does not, as the agent passes the profile pictures on.
 
 Muting the microphone or headphones in Discord works with a button using the `keys` action: set a shortcut under `Settings → Keybinds` in Discord and give the button the same one.
 
