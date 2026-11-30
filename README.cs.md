@@ -6,7 +6,7 @@ Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kab
 
 > **Windows 11 se zapnutým Smart App Control (Inteligentní řízení aplikací) může StreamPhone odmítnout spustit.** Program zatím není digitálně podepsaný a Smart App Control rozhoduje o každém nepodepsaném souboru zvlášť: na stejném počítači jedna verze běžela a další byla zablokovaná. Když Windows napíše *„Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“*, podívej se do části [Smart App Control](#smart-app-control), co se dá dělat. Podepsaná vydání plánujeme. Windows 10 a Windows 11 s vypnutým Smart App Control (což je běžné) se to netýká.
 
-![Domovská stránka na telefonu](docs/141-home-cs.png)
+![Domovská stránka ve vzhledu noční obloha](docs/150-home-cs.png)
 
 Co umí:
 
@@ -20,12 +20,12 @@ Co umí:
 
 | | |
 |---|---|
-| ![Hotová stránka: střih videa pro Premiere Pro](docs/141-premiere-cs.png) | ![Hotová stránka: stream](docs/141-stream-cs.png) |
-| Hotová stránka: střih videa pro Premiere Pro | Hotová stránka: stream |
-| ![Vzhled cyber, jeden ze tří kyberbezpečnostních motivů](docs/141-cyber-cs.png) | ![Editor na PC s galerií hotových stránek](docs/141-gallery-cs.png) |
-| Vzhled cyber, jeden ze tří kyberbezpečnostních motivů | Editor na PC s galerií hotových stránek |
+| ![Stránka tlačítek se sadou cukrová vata a logy aplikací](docs/150-pastel-cs.png) | ![Stejná tlačítka se sadou neon](docs/150-neon-cs.png) |
+| Stránka tlačítek se sadou cukrová vata a logy aplikací | Stejná tlačítka se sadou neon |
+| ![Hotová stránka: stream](docs/150-stream-cs.png) | ![Editor na PC: výběr sady tlačítek s živým náhledem telefonu](docs/150-keys-editor-cs.png) |
+| Hotová stránka: stream | Editor na PC: výběr sady tlačítek s živým náhledem telefonu |
 
-![Relace Claude Code se žádostí o povolení](docs/141-ai-cs.png)
+![Relace Claude Code se žádostí o povolení](docs/150-ai-cs.png)
 
 | Počítač | Telefon | Kabelem | Přes Wi-Fi |
 |---|---|---|---|
