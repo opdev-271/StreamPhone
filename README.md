@@ -83,7 +83,7 @@ Smart App Control is a Windows 11 feature that only lets through apps that are s
 
 - **Check it:** Windows Security → App & browser control → Smart App Control settings. It says On, Evaluation or Off. Only "On" blocks; many computers have it Off, and Windows 10 does not have it at all.
 - **If it blocks StreamPhone**, the only way to run it for now is to turn Smart App Control off on that page. Think before you do: it protects the whole computer, and on most versions of Windows it cannot be turned back on without resetting or reinstalling Windows. If you would rather keep it, wait for a signed release.
-- **What we know:** on the one computer where this was tried with Smart App Control on, the 1.4.1 installer and agent built by GitHub did start. Its verdict depends on Microsoft's service and can differ from one computer or one file to the next.
+- **What we know:** on the one computer where this was tried with Smart App Control on, the 1.4.1 and 1.4.2 programs built by GitHub started, but the 1.5.0 agent was blocked while its installer still started. The verdict comes from Microsoft's service, per file, so every new version may land either way until the releases are code-signed.
 - **Building from source** on such a computer does not work: Smart App Control blocks the helper programs the Rust compiler creates. The releases are therefore built by GitHub Actions (`.github/workflows/build.yml`).
 
 ### The Windows app

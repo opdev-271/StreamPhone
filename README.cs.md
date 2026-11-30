@@ -82,7 +82,7 @@ Smart App Control (česky Inteligentní řízení aplikací) je funkce Windows 1
 
 - **Jak to zjistit:** Zabezpečení Windows → Řízení aplikací a prohlížečů → Nastavení Inteligentního řízení aplikací. Uvidíš Zapnuto, Vyhodnocování nebo Vypnuto. Blokuje jen „Zapnuto“; hodně počítačů ho má vypnuté a Windows 10 ho nemá vůbec.
 - **Když StreamPhone blokuje**, jediná cesta, jak ho teď spustit, je Smart App Control na té stránce vypnout. Rozmysli si to: chrání celý počítač a na většině verzí Windows nejde znovu zapnout bez obnovení nebo přeinstalace Windows. Jestli si ho chceš nechat, počkej na podepsané vydání.
-- **Co víme:** na jediném počítači, kde se to se zapnutým Smart App Control zkoušelo, se instalátor i agent verze 1.4.1 sestavené na GitHubu spustily. Verdikt ale závisí na službě Microsoftu a může se lišit počítač od počítače i soubor od souboru.
+- **Co víme:** na jediném počítači, kde se to se zapnutým Smart App Control zkoušelo, se programy verzí 1.4.1 a 1.4.2 sestavené na GitHubu spustily, ale agenta verze 1.5.0 zablokoval, i když jeho instalátor se spustit dal. Verdikt dává služba Microsoftu pro každý soubor zvlášť, takže každá nová verze může dopadnout jinak, dokud vydání nebudou digitálně podepsaná.
 - **Sestavení ze zdrojů** na takovém počítači nefunguje: Smart App Control blokuje pomocné programy, které si překladač Rustu vytváří. Vydání proto sestavuje GitHub Actions (`.github/workflows/build.yml`).
 
 ### Aplikace pro Windows
