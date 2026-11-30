@@ -6,27 +6,28 @@ An old Android phone as a touch panel for your computer. It connects with a USB 
 
 > **Windows 11 with Smart App Control on may refuse to run StreamPhone.** The program is not code-signed yet, and Smart App Control decides about every unsigned file on its own: on the same computer one version ran and the next one was blocked. If Windows says *"Smart App Control blocked an app that may be unsafe"*, see [Smart App Control](#smart-app-control) for what you can do. Signed releases are planned. Windows 10, and Windows 11 with Smart App Control off (the usual case), are not affected.
 
-![The home page on the phone](docs/141-home-en.png)
+![The home page in the night sky look](docs/150-home-en.png)
 
 What it does:
 
-- **Buttons** like a stream deck: open programs, press key combinations, control music and volume, lock the PC. Four looks, your own icons, text keys.
+- **Buttons** like a stream deck: open programs, press key combinations, control music and volume, lock the PC. 18 ready-made key packs from pastel to neon, ornaments, frames and shapes, about 300 icons and 70 app logos, your own icons, text keys, up to 12 columns.
 - **Overview**: clock, media player with album art, system load, processes you can end, calendar.
 - **Work**: focus timer and to-do list.
 - **AI tools**: sessions of Claude Code, Codex and others, answering a permission request from the phone, local models in LM Studio and Ollama.
-- **Discord**: who is online on your servers, what they play and which voice channel they are in.
-- **Look**: ten themes, wallpapers, see-through cards, your own font, night mode.
-- **Editor** on the PC: drag-and-drop layout with a live preview of the phone.
+- **Discord**: which of your friends are online, what they play and which voice channel they are in, through a bot of your own or a server's widget.
+- **Look**: 22 themes, wallpapers, see-through cards, your own font, night mode.
+- **Editor** on the PC: drag-and-drop layout with a live preview of the phone, and a gallery of ready-made pages.
+- **Updates**: both apps look for a new version on GitHub; on Windows the editor installs it with one click.
 - **Languages**: English, Czech, Slovak, German, Polish, Spanish and French.
 
 | | |
 |---|---|
-| ![A ready-made page: video editing for Premiere Pro](docs/141-premiere-en.png) | ![A ready-made page: streaming](docs/141-stream-en.png) |
-| A ready-made page: video editing for Premiere Pro | A ready-made page: streaming |
-| ![The cyber look, one of the three security themes](docs/141-cyber-en.png) | ![The editor on the PC with the gallery of ready-made pages](docs/141-gallery-en.png) |
-| The cyber look, one of the three security themes | The editor on the PC with the gallery of ready-made pages |
+| ![A page of keys with the cotton candy pack and app logos](docs/150-pastel-en.png) | ![The same keys with the neon pack](docs/150-neon-en.png) |
+| A page of keys with the cotton candy pack and app logos | The same keys with the neon pack |
+| ![A ready-made page: streaming](docs/150-stream-en.png) | ![The editor on the PC: picking a key pack, with a live preview of the phone](docs/150-keys-editor-en.png) |
+| A ready-made page: streaming | The editor on the PC: picking a key pack, with a live preview of the phone |
 
-![A Claude Code session asking for permission](docs/141-ai-en.png)
+![A Claude Code session asking for permission](docs/150-ai-en.png)
 
 | Computer | Phone | Cable | Wi-Fi |
 |---|---|---|---|

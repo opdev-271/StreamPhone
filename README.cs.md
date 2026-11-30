@@ -6,26 +6,28 @@ Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kab
 
 > **Windows 11 se zapnutým Smart App Control (Inteligentní řízení aplikací) může StreamPhone odmítnout spustit.** Program zatím není digitálně podepsaný a Smart App Control rozhoduje o každém nepodepsaném souboru zvlášť: na stejném počítači jedna verze běžela a další byla zablokovaná. Když Windows napíše *„Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“*, podívej se do části [Smart App Control](#smart-app-control), co se dá dělat. Podepsaná vydání plánujeme. Windows 10 a Windows 11 s vypnutým Smart App Control (což je běžné) se to netýká.
 
-![Domovská stránka na telefonu](docs/141-home-cs.png)
+![Domovská stránka ve vzhledu noční obloha](docs/150-home-cs.png)
 
 Co umí:
 
-- **Tlačítka** jako na stream decku: spouštění programů, klávesové zkratky, ovládání hudby a hlasitosti, zamknutí PC. Čtyři vzhledy, vlastní ikony, textové klávesy.
+- **Tlačítka** jako na stream decku: spouštění programů, klávesové zkratky, ovládání hudby a hlasitosti, zamknutí PC. 18 hotových sad tlačítek od pastelových po neonové, ozdoby, rámečky a tvary, asi 300 ikon a 70 log aplikací, vlastní ikony, textové klávesy, až 12 sloupců.
 - **Přehled**: hodiny, přehrávač s obalem alba, vytížení počítače, procesy s možností ukončení, kalendář.
 - **Práce**: časovač soustředění a seznam úkolů.
 - **AI nástroje**: relace Claude Code, Codexu a dalších, odpověď na žádost o povolení z telefonu, lokální modely v LM Studiu a Ollamě.
-- **Discord**: kdo je online na tvých serverech, co hraje a v jakém hlasovém kanálu sedí.
-- **Vzhled**: deset motivů, tapety, průhledné karty, vlastní písmo, noční režim.
-- **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu.
+- **Discord**: kdo z tvých přátel je online, co hraje a v jakém hlasovém kanálu sedí, přes vlastního bota nebo widget serveru.
+- **Vzhled**: 22 motivů, tapety, průhledné karty, vlastní písmo, noční režim.
+- **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu a galerie hotových stránek.
+- **Aktualizace**: obě aplikace samy hledají novou verzi na GitHubu; ve Windows ji editor nainstaluje jedním kliknutím.
+- **Jazyky**: angličtina, čeština, slovenština, němčina, polština, španělština a francouzština.
 
 | | |
 |---|---|
-| ![Hotová stránka: střih videa pro Premiere Pro](docs/141-premiere-cs.png) | ![Hotová stránka: stream](docs/141-stream-cs.png) |
-| Hotová stránka: střih videa pro Premiere Pro | Hotová stránka: stream |
-| ![Vzhled cyber, jeden ze tří kyberbezpečnostních motivů](docs/141-cyber-cs.png) | ![Editor na PC s galerií hotových stránek](docs/141-gallery-cs.png) |
-| Vzhled cyber, jeden ze tří kyberbezpečnostních motivů | Editor na PC s galerií hotových stránek |
+| ![Stránka tlačítek se sadou cukrová vata a logy aplikací](docs/150-pastel-cs.png) | ![Stejná tlačítka se sadou neon](docs/150-neon-cs.png) |
+| Stránka tlačítek se sadou cukrová vata a logy aplikací | Stejná tlačítka se sadou neon |
+| ![Hotová stránka: stream](docs/150-stream-cs.png) | ![Editor na PC: výběr sady tlačítek s živým náhledem telefonu](docs/150-keys-editor-cs.png) |
+| Hotová stránka: stream | Editor na PC: výběr sady tlačítek s živým náhledem telefonu |
 
-![Relace Claude Code se žádostí o povolení](docs/141-ai-cs.png)
+![Relace Claude Code se žádostí o povolení](docs/150-ai-cs.png)
 
 | Počítač | Telefon | Kabelem | Přes Wi-Fi |
 |---|---|---|---|
