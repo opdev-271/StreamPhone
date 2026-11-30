@@ -31,8 +31,9 @@ Co umí:
 |---|---|---|---|
 | Windows 10 64bit a novější | Android 8 a novější | ano | ano |
 | Windows | iPhone (v Safari; aplikace přijde později) | ne | ano |
+| macOS 11 a novější (zkouší se, viz [macOS](#macos)) | Android 8 a novější, iPhone v Safari | ano | ano |
 
-macOS a Linux zatím podporované nejsou. (Agent má vrstvu `platform` s dříve napsanou částí pro macOS, ta ale na Macu nikdy neběžela a už se nesestavuje ani netestuje.)
+Linux zatím podporovaný není.
 
 Stav: raná verze. Vyvíjeno a zkoušeno na Windows 11 s emulátorem Androidu; na skutečném telefonu s Androidem 8 zatím neověřeno. Napojení na Claude Code, Codex, LM Studio, Ollamu a Discord je ověřené proti simulovaným datům.
 
@@ -173,6 +174,46 @@ Obě aplikace se samy dívají, jestli na GitHubu nevyšel novější StreamPhon
 - **Telefon (aplikace pro Android):** při spuštění, nejvýš jednou za hodinu. Nová verze ukáže okno se **Stáhnout** (APK z GitHubu, nainstaluje se přes starou; spárování zůstane), **Později** a **Tuhle verzi přeskočit**.
 - **Které verze:** kdo má stabilní verzi, dostane nabídku jen stabilních; kdo už má betu, i dalších bet. Na počítači jde nastavit vždy nebo nikdy.
 - Aktualizaci instaluje Windows jako každé stažení, takže na ni platí Smart App Control stejně (viz [Smart App Control](#smart-app-control)).
+
+## macOS
+
+> **Zkouší se.** Aplikace pro Mac se sestavuje na Macu jedním skriptem a zatím nevyšla. Její části pro macOS ještě nikdy neběžely na skutečném Macu; dej prosím vědět, co nefunguje.
+
+### Sestavení
+
+Na Macu s macOS 11 nebo novějším:
+
+1. Nainstaluj **Xcode Command Line Tools** (`xcode-select --install` v Terminálu), **Rust** z <https://rustup.rs> a **Node.js** 20 nebo novější z <https://nodejs.org>.
+2. Stáhni zdrojový kód (tenhle repozitář; dokud se aplikace pro Mac zkouší, větev `v1.6`) a otevři Terminál v jeho složce.
+3. Spusť `bash scripts/build-mac.sh`. Sestaví rozhraní, agenta i aplikaci a do složky `vydani` dá `StreamPhone_x.y.z_aarch64.dmg` (Apple silicon) nebo `…_x64.dmg` (Intel). `bash scripts/build-mac.sh universal` udělá jednu aplikaci pro oba procesory.
+
+### Instalace a spuštění
+
+1. Otevři `.dmg` a přetáhni **StreamPhone** do **Aplikací**.
+2. Spusť ji z Aplikací. StreamPhone sestavený na tvém vlastním Macu se otevře rovnou. **Stažený** z internetu zatím není podepsaný ověřeným vývojářem, takže ho macOS napoprvé odmítne: otevři **Nastavení systému → Soukromí a zabezpečení**, sjeď dolů ke zprávě o StreamPhone a klikni na **Přesto otevřít**. Když macOS místo toho napíše, že je aplikace „poškozená“, spusť jednou v Terminálu `xattr -dr com.apple.quarantine /Applications/StreamPhone.app`.
+3. Otevře se okno s editorem a v liště nahoře se objeví ikona. Zavřením okna StreamPhone neskončí; klik na jeho ikonu v Docku okno vrátí, **Ukončit** je v nabídce ikony v liště.
+4. **Povol**, na co se macOS zeptá:
+   - *„Povolit aplikaci StreamPhone vyhledávat zařízení v místních sítích?“* (macOS 15 a novější): ano, jinak se telefon přes Wi-Fi nepřipojí.
+   - *„Přijímat příchozí síťová připojení?“* (jen se zapnutým firewallem macOS): **Povolit**.
+   - **Automatizace** pro Spotify a Hudbu, když je tlačítko poprvé ovládá.
+   - **Zpřístupnění** pro klávesové zkratky a zamknutí: `Nastavení systému → Soukromí a zabezpečení → Zpřístupnění`, zapni StreamPhone.
+5. Telefon připoj stejně jako u Windows: aplikace pro Android Mac najde sama; klepni na něj a na Macu potvrď otázku tlačítkem **Yes** (bez odpovědi se po 90 vteřinách sama zavře jako ne).
+
+### Co jak funguje
+
+| Funkce | Jak je udělaná | Poznámka |
+|---|---|---|
+| Spouštění | `open` | název aplikace (`"Safari"`), cesta nebo odkaz |
+| Klávesové zkratky | AppleScript | `ctrl`, `shift`, `alt` (Option), `win` nebo `cmd` (Command) |
+| Přehrávač | AppleScript | Spotify nebo Hudba; bez obalu alba |
+| Hlasitost, ztlumení | AppleScript | výstupy bez softwarové hlasitosti (HDMI) nejdou |
+| Zamknutí | zkratka Ctrl-Cmd-Q | |
+| Vypnutí displeje | `pmset displaysleepnow` | |
+| Telefon žádá o připojení | okno s otázkou na Macu | |
+| Firewall, aktualizace jedním kliknutím | na Macu ne | editor místo toho odkáže na stránku vydání |
+| Počítač, procesy, časovač, úkoly, AI, Discord, Wi-Fi | společný kód | |
+
+Nastavení je v `~/Library/Application Support/StreamPhone/config.json`. Cesty ve výchozích tlačítkách jsou pro Windows, na Macu si je uprav v editoru. Pro připojení kabelem se `adb` hledá v `~/Library/Android/sdk/platform-tools` a na `PATH` (např. `brew install android-platform-tools`).
 
 ## Nastavení
 

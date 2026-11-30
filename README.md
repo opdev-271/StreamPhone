@@ -32,8 +32,9 @@ What it does:
 |---|---|---|---|
 | Windows 10 64-bit or newer | Android 8 or newer | yes | yes |
 | Windows | iPhone (in Safari; an app comes later) | no | yes |
+| macOS 11 or newer (being tried, see [macOS](#macos)) | Android 8 or newer, iPhone in Safari | yes | yes |
 
-macOS and Linux are not supported for now. (The agent has a `platform` layer with a macOS part written earlier, but it was never tried on a Mac and is no longer built or tested.)
+Linux is not supported for now.
 
 Status: an early version. Developed and tried on Windows 11 with an Android emulator; not yet verified on a real phone running Android 8. The Claude Code, Codex, LM Studio, Ollama and Discord integrations are verified against simulated data.
 
@@ -174,6 +175,46 @@ Both apps look for a newer StreamPhone on GitHub by themselves; nothing about th
 - **Phone (Android app):** at start, at most once an hour. A new version shows a dialog with **Download** (the APK from GitHub, installed over the old one; the pairing stays), **Later** and **Skip this version**.
 - **Which versions:** whoever is on a stable version is offered stable versions only; whoever is already on a beta is offered betas too. On the computer this can be set to always or never.
 - The update itself is installed by Windows like any download, so Smart App Control applies to it the same way (see [Smart App Control](#smart-app-control)).
+
+## macOS
+
+> **Being tried out.** The Mac app is built on a Mac with one script and has not been released yet. Its macOS parts have not run on a real Mac before; please report what does not work.
+
+### Build it
+
+On a Mac with macOS 11 or newer:
+
+1. Install the **Xcode Command Line Tools** (`xcode-select --install` in Terminal), **Rust** from <https://rustup.rs> and **Node.js** 20 or newer from <https://nodejs.org>.
+2. Get the source (this repository; on the `v1.6` branch while the Mac app is being tried) and open Terminal in its folder.
+3. Run `bash scripts/build-mac.sh`. It builds the interface, the agent and the app, and puts `StreamPhone_x.y.z_aarch64.dmg` (Apple silicon) or `…_x64.dmg` (Intel) into the folder `vydani`. `bash scripts/build-mac.sh universal` makes one app for both processors.
+
+### Install and start it
+
+1. Open the `.dmg` and drag **StreamPhone** onto **Applications**.
+2. Start it from Applications. A StreamPhone built on your own Mac opens straight away. One **downloaded** from the internet is not signed by an identified developer yet, so macOS refuses it the first time: open **System Settings → Privacy & Security**, scroll down to the message about StreamPhone and click **Open Anyway**. If macOS instead says the app "is damaged", run `xattr -dr com.apple.quarantine /Applications/StreamPhone.app` in Terminal once.
+3. The window with the editor opens and an icon appears in the menu bar. Closing the window keeps StreamPhone running; a click on its Dock icon brings it back, **Quit** is in the menu-bar icon's menu.
+4. **Allow** what macOS asks for:
+   - *"Allow StreamPhone to find devices on local networks?"* (macOS 15 and newer): yes, otherwise the phone cannot connect over Wi-Fi.
+   - *"Accept incoming network connections?"* (only with the macOS firewall on): **Allow**.
+   - **Automation** for Spotify and Music, the first time a button controls them.
+   - **Accessibility** for key combinations and locking: `System Settings → Privacy & Security → Accessibility`, switch StreamPhone on.
+5. Connect the phone as on Windows: the Android app finds the Mac by itself; tap it and click **Yes** in the question on the Mac (it closes by itself, as a no, after 90 seconds).
+
+### What works how
+
+| Feature | How it is done | Note |
+|---|---|---|
+| Launching | `open` | an app's name (`"Safari"`), a path or a link |
+| Key combinations | AppleScript | `ctrl`, `shift`, `alt` (Option), `win` or `cmd` (Command) |
+| Media player | AppleScript | Spotify or Music; no album art |
+| Volume, mute | AppleScript | outputs without software volume (HDMI) cannot be set |
+| Lock | the Ctrl-Cmd-Q shortcut | |
+| Display off | `pmset displaysleepnow` | |
+| A phone asking to connect | a dialog on the Mac | |
+| Firewall, one-click update | not on the Mac | the editor links to the release page instead |
+| System load, processes, timer, to-do, AI, Discord, Wi-Fi | shared code | |
+
+The config is at `~/Library/Application Support/StreamPhone/config.json`. The paths in the default buttons are for Windows; change them in the editor. For the cable connection `adb` is looked for in `~/Library/Android/sdk/platform-tools` and on the `PATH` (e.g. `brew install android-platform-tools`).
 
 ## Configuration
 

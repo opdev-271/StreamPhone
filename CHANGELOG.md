@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/). Each version has a `vX.Y.Z` tag on GitHub; releases come with the Windows installer and the Android app.
 
+## 1.6.0 (not released yet)
+
+- **macOS app**, being tried out: `scripts/build-mac.sh` builds StreamPhone.app and a .dmg on a Mac (Apple silicon, Intel or universal). The app lives in the menu bar, a click on the Dock icon brings the window back, and macOS is told why StreamPhone needs the local network. The README has a Mac section on building, installing an unsigned app and the permissions macOS asks for.
+
 ## 1.5.0 – 2026-11-30
 
 The first stable release since 1.2.1; it includes everything from the 1.4 betas.

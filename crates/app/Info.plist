@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged by Tauri into the app's own Info.plist on macOS. -->
+<plist version="1.0">
+<dict>
+  <!-- macOS 15 and newer ask before an app talks to devices on the local
+       network; this is the reason shown in that question. -->
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>StreamPhone shows its dashboard to your phone over Wi-Fi and answers when the phone app looks for this Mac.</string>
+  <!-- Asked the first time a button controls Spotify, Music or the keyboard. -->
+  <key>NSAppleEventsUsageDescription</key>
+  <string>StreamPhone controls the player, the volume and key presses when you tap a button on your phone.</string>
+</dict>
+</plist>

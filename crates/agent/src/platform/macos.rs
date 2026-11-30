@@ -256,7 +256,7 @@ pub fn display_off() -> Result<()> {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn confirm(title: &str, text: &str) -> bool {
     let script = format!(
-        "display dialog {} with title {} buttons {{\"No\", \"Yes\"}} default button \"No\" with icon note",
+        "display dialog {} with title {} buttons {{\"No\", \"Yes\"}} default button \"No\" with icon note giving up after 90",
         quoted(text),
         quoted(title)
     );
