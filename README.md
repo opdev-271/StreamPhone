@@ -31,12 +31,11 @@ What it does:
 | Computer | Phone | Cable | Wi-Fi |
 |---|---|---|---|
 | Windows 10 64-bit or newer | Android 8 or newer | yes | yes |
-| macOS | Android 8 or newer | yes | yes |
-| Windows, macOS | iPhone (in Safari; an app comes later) | no | yes |
+| Windows | iPhone (in Safari; an app comes later) | no | yes |
 
-Linux later (the agent has a `platform` layer for it, a stub so far).
+macOS and Linux are not supported for now. (The agent has a `platform` layer with a macOS part written earlier, but it was never tried on a Mac and is no longer built or tested.)
 
-Status: an early version. Developed and tried on Windows 11 with an Android emulator; not yet verified on a real phone running Android 8. **macOS support is written and compiles, but has never run on a real Mac.** The Claude Code, Codex, LM Studio, Ollama and Discord integrations are verified against simulated data.
+Status: an early version. Developed and tried on Windows 11 with an Android emulator; not yet verified on a real phone running Android 8. The Claude Code, Codex, LM Studio, Ollama and Discord integrations are verified against simulated data.
 
 ## Install
 
@@ -162,22 +161,6 @@ How it is secured:
 The first time, Windows asks whether to allow StreamPhone on the network: allow it for **private** networks. Paired phones are kept in `devices.json` next to the config.
 
 Over Wi-Fi a browser does not let a page keep the display on the usual way. The dashboard works around it by playing a tiny silent video, started by the first touch. If the display still turns off, enable `Developer options → Stay awake` on the phone (the Android app does not need any of this).
-
-## macOS
-
-On a Mac the agent is built from source (`cd ui; npm install; npm run build; cd ..; cargo build --release -p streamphone-agent`). There is no ready-made Mac program in the releases yet.
-
-| Feature | How it is done | Note |
-|---|---|---|
-| Launching | `open` | an app's name (`"Safari"`), a path or a link |
-| Key combinations | AppleScript | `ctrl`, `shift`, `alt` (Option), `win` or `cmd` (Command) |
-| Media player | AppleScript | Spotify or Music; no album art |
-| Volume, mute | AppleScript | outputs without software volume (HDMI) cannot be set |
-| Lock | the Ctrl-Cmd-Q shortcut | |
-| Display off | `pmset displaysleepnow` | |
-| System load, processes, timer, to-do, AI, Discord, Wi-Fi | shared code | |
-
-macOS asks for permissions on first use: **Automation** to control Spotify and Music, and **Accessibility** for key combinations and locking (`System Settings → Privacy & Security`). The config is at `~/Library/Application Support/StreamPhone/config.json`. The paths in the default buttons are for Windows; change them in the editor.
 
 ## Configuration
 

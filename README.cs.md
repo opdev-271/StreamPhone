@@ -30,12 +30,11 @@ Co umí:
 | Počítač | Telefon | Kabelem | Přes Wi-Fi |
 |---|---|---|---|
 | Windows 10 64bit a novější | Android 8 a novější | ano | ano |
-| macOS | Android 8 a novější | ano | ano |
-| Windows, macOS | iPhone (v Safari; aplikace přijde později) | ne | ano |
+| Windows | iPhone (v Safari; aplikace přijde později) | ne | ano |
 
-Linux později (agent má pro něj vrstvu `platform`, zatím jen zástupnou).
+macOS a Linux zatím podporované nejsou. (Agent má vrstvu `platform` s dříve napsanou částí pro macOS, ta ale na Macu nikdy neběžela a už se nesestavuje ani netestuje.)
 
-Stav: raná verze. Vyvíjeno a zkoušeno na Windows 11 s emulátorem Androidu; na skutečném telefonu s Androidem 8 zatím neověřeno. **Podpora macOS je napsaná a přeložená, ale na skutečném Macu nikdy neběžela.** Napojení na Claude Code, Codex, LM Studio, Ollamu a Discord je ověřené proti simulovaným datům.
+Stav: raná verze. Vyvíjeno a zkoušeno na Windows 11 s emulátorem Androidu; na skutečném telefonu s Androidem 8 zatím neověřeno. Napojení na Claude Code, Codex, LM Studio, Ollamu a Discord je ověřené proti simulovaným datům.
 
 ## Instalace
 
@@ -161,22 +160,6 @@ Jak je to zabezpečené:
 Windows se při prvním zapnutí zeptá, jestli má StreamPhone povolit v síti: povol ho pro **soukromé** sítě. Spárované telefony jsou v `devices.json` vedle nastavení.
 
 Přes Wi-Fi prohlížeč nedovolí stránce držet displej zapnutý běžnou cestou. Dashboard to obchází přehráváním nepatrného tichého videa, které se spustí po prvním dotyku. Kdyby displej přesto zhasínal, zapni na telefonu `Možnosti pro vývojáře → Nevypínat obrazovku` při nabíjení.
-
-## macOS
-
-Agent se na Macu sestaví ze zdrojů (`cd ui; npm install; npm run build; cd ..; cargo build --release`). Hotový program pro Mac zatím ve vydáních není.
-
-| Funkce | Jak je udělaná | Poznámka |
-|---|---|---|
-| Spouštění | `open` | název aplikace (`"Safari"`), cesta nebo odkaz |
-| Klávesové zkratky | AppleScript | `ctrl`, `shift`, `alt` (Option), `win` nebo `cmd` (Command) |
-| Přehrávač | AppleScript | Spotify nebo Hudba; bez obalu alba |
-| Hlasitost, ztlumení | AppleScript | výstupy bez softwarové hlasitosti (HDMI) nejdou |
-| Zamknutí | zkratka Ctrl-Cmd-Q | |
-| Vypnutí displeje | `pmset displaysleepnow` | |
-| Počítač, procesy, časovač, úkoly, AI, Discord, Wi-Fi | společný kód | |
-
-macOS si při prvním použití vyžádá oprávnění: **Automatizace** pro ovládání Spotify a Hudby a **Zpřístupnění** pro klávesové zkratky a zamknutí (`Nastavení systému → Soukromí a zabezpečení`). Nastavení je v `~/Library/Application Support/StreamPhone/config.json`. Cesty ve výchozích tlačítkách jsou pro Windows, na Macu si je uprav v editoru.
 
 ## Nastavení
 
