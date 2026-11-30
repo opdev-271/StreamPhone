@@ -4,8 +4,6 @@
 
 An old Android phone as a touch panel for your computer. It connects with a USB cable or over Wi-Fi. A desktop app with an editor runs on the computer; the phone runs the StreamPhone app, or just a browser.
 
-> **1.4 is a beta** (currently 1.4.2). The ready-made pages, the security themes (`cyber`, `redteam`, `blueteam`), pairing by typing the code and iPhone in the browser are new in it and still being tried out. The latest stable version is [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); the beta is on the [releases page](https://github.com/opdev-271/StreamPhone/releases) as a pre-release.
-
 > **Windows 11 with Smart App Control on may refuse to run StreamPhone.** The program is not code-signed yet, and Smart App Control decides about every unsigned file on its own: on the same computer one version ran and the next one was blocked. If Windows says *"Smart App Control blocked an app that may be unsafe"*, see [Smart App Control](#smart-app-control) for what you can do. Signed releases are planned. Windows 10, and Windows 11 with Smart App Control off (the usual case), are not affected.
 
 ![The home page on the phone](docs/141-home-en.png)

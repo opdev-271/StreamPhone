@@ -2,7 +2,9 @@
 
 Versions follow [semantic versioning](https://semver.org/). Each version has a `vX.Y.Z` tag on GitHub; releases come with the Windows installer and the Android app.
 
-## 1.5.0 (not released yet)
+## 1.5.0 – 2026-11-30
+
+The first stable release since 1.2.1; it includes everything from the 1.4 betas.
 
 - **Key packs.** 18 ready-made styles for a deck with their own palettes: cozy pastel ones (cotton candy, lavender, sage, ocean, peach, mint, sunset, night sky, candy, coffee) that alternate a light and a dark key, and arcade, neon, cyber, terminal, retro, black-and-white, paper and gold. Picked in the editor with a preview.
 - **Ornaments, frames and shapes for keys:** clouds, waves, hills, sparkles, bubbles, stars, hearts, grid, scan lines, stripes, dots; a glossy rim, outline, neon glow, pressed-in or double frame; rounded, rounder, round or square keys; thin to bold icon lines and an icon size. Each key can override the deck.

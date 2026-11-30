@@ -4,8 +4,6 @@
 
 Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kabelem nebo přes Wi-Fi. Na počítači běží aplikace s editorem, na telefonu aplikace StreamPhone nebo jen prohlížeč.
 
-> **Verze 1.4 je beta** (aktuálně 1.4.2). Hotové stránky, bezpečnostní vzhledy (`cyber`, `redteam`, `blueteam`), párování opsáním kódu a iPhone v prohlížeči jsou v ní nové a ještě se zkoušejí. Poslední stabilní verze je [1.2.1](https://github.com/opdev-271/StreamPhone/releases/tag/v1.2.1); betu najdeš mezi [vydáními](https://github.com/opdev-271/StreamPhone/releases) jako předběžné vydání.
-
 > **Windows 11 se zapnutým Smart App Control (Inteligentní řízení aplikací) může StreamPhone odmítnout spustit.** Program zatím není digitálně podepsaný a Smart App Control rozhoduje o každém nepodepsaném souboru zvlášť: na stejném počítači jedna verze běžela a další byla zablokovaná. Když Windows napíše *„Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“*, podívej se do části [Smart App Control](#smart-app-control), co se dá dělat. Podepsaná vydání plánujeme. Windows 10 a Windows 11 s vypnutým Smart App Control (což je běžné) se to netýká.
 
 ![Domovská stránka na telefonu](docs/141-home-cs.png)
