@@ -59,4 +59,5 @@ jobs:
           path: |
             target/release/bundle/nsis/*-setup.exe
             target/release/streamphone-agent.exe
+            target/release/streamphone.exe
 
