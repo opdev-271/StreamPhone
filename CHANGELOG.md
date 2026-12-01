@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org/). Each version has a `vX.Y.Z` tag on GitHub; releases come with the Windows installer and the Android app.
 
-## Next (not released yet)
+## 1.5.1 – 2026-12-01
 
 - **Cyberpunk and anime themes.** Eight new themes with key packs of the same names: *Cyberpunk* (a red console on black with cut corners, scan lines and tall katakana), *HUD* (white on black like a technical poster), *CRT* (a green tube screen), *Mecha* (a cockpit with warning stripes), *Sakura* (cherry blossom with falling petals), *Manga* (a comic page with ink outlines, screen tone and speed lines), *Twilight* (a town at dusk) and *City pop* (a striped sun over a grid).
 - **Effects.** A new tab in the editor: a scene behind the widgets, an effect over the screen (scan lines, old screen, screen tone, grain), cut corners or corner brackets on cards, comic outlines, glowing text and console-style widget headings. Animation can be turned off for a slow phone.

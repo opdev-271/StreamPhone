@@ -15,7 +15,7 @@ What it does:
 - **Work**: focus timer and to-do list.
 - **AI tools**: sessions of Claude Code, Codex and others, answering a permission request from the phone, local models in LM Studio and Ollama.
 - **Discord**: which of your friends are online, what they play and which voice channel they are in, through a bot of your own or a server's widget.
-- **Look**: 22 themes, wallpapers, see-through cards, your own font, night mode.
+- **Look**: 30 themes (cyberpunk, anime, cozy…) with scenes and screen effects, wallpapers, see-through cards, your own font, night mode.
 - **Editor** on the PC: drag-and-drop layout with a live preview of the phone, and a gallery of ready-made pages.
 - **Updates**: both apps look for a new version on GitHub; on Windows the editor installs it with one click.
 - **Languages**: English, Czech, Slovak, German, Polish, Spanish and French.

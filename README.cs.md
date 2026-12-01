@@ -15,7 +15,7 @@ Co umí:
 - **Práce**: časovač soustředění a seznam úkolů.
 - **AI nástroje**: relace Claude Code, Codexu a dalších, odpověď na žádost o povolení z telefonu, lokální modely v LM Studiu a Ollamě.
 - **Discord**: kdo z tvých přátel je online, co hraje a v jakém hlasovém kanálu sedí, přes vlastního bota nebo widget serveru.
-- **Vzhled**: 22 motivů, tapety, průhledné karty, vlastní písmo, noční režim.
+- **Vzhled**: 30 motivů (cyberpunk, anime, útulné…) se scénami a efekty obrazu, tapety, průhledné karty, vlastní písmo, noční režim.
 - **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu a galerie hotových stránek.
 - **Aktualizace**: obě aplikace samy hledají novou verzi na GitHubu; ve Windows ji editor nainstaluje jedním kliknutím.
 - **Jazyky**: angličtina, čeština, slovenština, němčina, polština, španělština a francouzština.

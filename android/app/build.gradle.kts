@@ -13,8 +13,8 @@ android {
         // Android 8: the oldest phones the dashboard itself supports.
         minSdk = 26
         targetSdk = 37
-        versionCode = 10500
-        versionName = "1.5.0"
+        versionCode = 10501
+        versionName = "1.5.1"
         // Where the app asks for new versions; `-PupdateApi=…` points a test
         // build at a stand-in.
         val updateApi = (project.findProperty("updateApi") as String?)
