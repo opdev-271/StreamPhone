@@ -3,6 +3,7 @@
   import Page from './lib/Page.svelte';
   import Offline from './lib/Offline.svelte';
   import Backdrop from './lib/Backdrop.svelte';
+  import Overlay from './lib/Overlay.svelte';
   import { keepAwake } from './lib/awake';
   import { setLanguage } from './lib/i18n.svelte';
   import { loadFont, resolveTheme, themeVars } from './lib/theme';
@@ -119,7 +120,7 @@
 <svelte:window onkeydown={onKey} onmessage={onMessage} />
 
 {#if conn.config}
-  <Backdrop background={theme.background} fixed />
+  <Backdrop background={theme.background} scene={theme.fx.scene} motion={theme.fx.motion} fixed />
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="pager" bind:this={pager} onscroll={onScroll} ontouchstart={onTouchStart} ontouchend={onTouchEnd}>
     {#each conn.config.pages as page, i (page.id)}
@@ -133,6 +134,10 @@
       {/each}
     </div>
   {/if}
+{/if}
+
+{#if conn.config}
+  <Overlay kind={theme.fx.overlay} motion={theme.fx.motion} fixed />
 {/if}
 
 {#if night}

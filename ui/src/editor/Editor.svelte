@@ -4,14 +4,26 @@
   import Ornament from '../lib/Ornament.svelte';
   import { frames, gaps, packNames, packs, shapes, skins, splitSwatch, strokes, swatchAt } from '../lib/deckstyle';
   import { gridOf, grids, rescale } from '../lib/grid';
+  import { untrack } from 'svelte';
   import {
     assetUrl,
+    cornerKinds,
+    labelKinds,
+    overlayKinds,
     palette,
+    presetGroups,
     presetNames,
     resolveTheme,
+    sceneKinds,
+    withOpacity,
     type Background,
     type CardLook,
     type Colors,
+    type Corners,
+    type Fx,
+    type Labels,
+    type Overlay,
+    type SceneKind,
     type ThemeDef,
   } from '../lib/theme';
   import type { Action, Config, DeckButton, KeyLook, NightMode, PageDef, WidgetDef } from '../lib/types';
@@ -22,23 +34,42 @@
 
   type Asset = { name: string; kind: 'image' | 'font'; size: number };
 
-  let cfg = $state<Config | null>(null);
+  // The settings were already fetched to learn the language; no need to ask twice.
+  let { initial = null }: { initial?: Config | null } = $props();
+
+  let cfg = $state<Config | null>(untrack(() => initial));
   let assets = $state<Asset[]>([]);
   let status = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
   let problem = $state('');
   let tab = $state('layout');
 
-  const tabs = [
-    ['layout', t('Rozložení')],
-    ['theme', t('Motiv')],
-    ['colors', t('Barvy')],
-    ['cards', t('Karty')],
-    ['wall', t('Pozadí')],
-    ['font', t('Písmo')],
-    ['pages', t('Stránky')],
-    ['keys', t('Tlačítka')],
-    ['night', t('Noc')],
-    ['link', t('Připojení')],
+  const nav: [group: string, items: [id: string, name: string, icon: string][]][] = [
+    [
+      t('Obsah'),
+      [
+        ['layout', t('Rozložení'), 'layout-dashboard'],
+        ['keys', t('Tlačítka'), 'gamepad-2'],
+        ['pages', t('Stránky'), 'files'],
+      ],
+    ],
+    [
+      t('Vzhled'),
+      [
+        ['theme', t('Motiv'), 'palette'],
+        ['fx', t('Efekty'), 'sparkles'],
+        ['colors', t('Barvy'), 'pipette'],
+        ['cards', t('Karty'), 'layers'],
+        ['wall', t('Pozadí'), 'image'],
+        ['font', t('Písmo'), 'type'],
+      ],
+    ],
+    [
+      t('Zařízení'),
+      [
+        ['link', t('Připojení'), 'smartphone'],
+        ['night', t('Noc'), 'moon'],
+      ],
+    ],
   ];
 
   const images = $derived(assets.filter((a) => a.kind === 'image'));
@@ -46,7 +77,7 @@
 
   // ---- loading and saving -------------------------------------------------
 
-  let lastSaved: string | null = null;
+  let lastSaved: string | null = untrack(() => (initial ? JSON.stringify(initial) : null));
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   async function api(path: string, init?: RequestInit) {
@@ -64,10 +95,12 @@
 
   async function load() {
     try {
-      const loaded = await (await api('/api/config')).json();
-      lastSaved = JSON.stringify(loaded);
-      cfg = loaded;
-      await loadAssets();
+      // Both at once; the list of pictures must not hold back the settings.
+      const [loaded] = await Promise.all([cfg ? null : api('/api/config').then((res) => res.json()), loadAssets()]);
+      if (loaded) {
+        lastSaved = JSON.stringify(loaded);
+        cfg = loaded;
+      }
     } catch (err) {
       status = 'error';
       problem = t('Agent neodpovídá ({m}).', { m: (err as Error).message });
@@ -142,9 +175,30 @@
   }
 
   function pickPreset(name: string) {
-    // A fresh start from that theme; the wallpaper and font are kept.
+    // A fresh start from that theme. The user's own picture and font are kept;
+    // a gradient copied from the previous theme is not, or the new theme would
+    // never show its own background.
     const old = theme();
-    cfg!.theme = { preset: name, ...(old.background !== undefined ? { background: old.background } : {}), ...(old.font ? { font: old.font } : {}) };
+    const bg = typeof old.background === 'string' ? { image: old.background } : old.background;
+    const wall = bg?.image ? { image: bg.image, fit: bg.fit, dim: bg.dim, blur: bg.blur } : undefined;
+    cfg!.theme = { preset: name, ...(wall ? { background: JSON.parse(JSON.stringify(wall)) } : {}), ...(old.font?.file ? { font: { file: old.font.file } } : {}) };
+  }
+
+  function setFx<K extends keyof Fx>(key: K, value: Fx[K]) {
+    const t = theme();
+    t.fx = { ...t.fx, [key]: value };
+  }
+
+  /** Dresses every panel of buttons in the key pack named like the theme. */
+  function matchKeys() {
+    const name = currentPreset;
+    if (!packs[name]) return;
+    for (const d of decks) {
+      const c = (d.widget.config ??= {});
+      for (const field of ['look', 'skin', 'frame', 'shape', 'stroke', 'ornament']) delete c[field];
+      c.pack = name;
+      c.packColors = true;
+    }
   }
 
   function setColor(key: keyof Colors, value: string | null) {
@@ -194,6 +248,56 @@
     cfg!.themes = themes;
     if (currentPreset === name) cfg!.theme = 'midnight';
   }
+
+  const themeTitles: Record<string, string> = {
+    midnight: t('Půlnoc'),
+    graphite: t('Grafit'),
+    forest: t('Les'),
+    rose: t('Růže'),
+    glass: t('Sklo'),
+    redteam: 'Red team',
+    blueteam: 'Blue team',
+  };
+  const themeTitle = (name: string) => themeTitles[name] ?? packTitles[name] ?? name;
+  const groupTitles: Record<string, string> = { basic: t('Základní'), cyber: t('Kyber a sci-fi'), anime: 'Anime', cozy: t('Útulné') };
+  const themeGroups = $derived<[string, string[]][]>([
+    ...presetGroups.map(([group, names]): [string, string[]] => [groupTitles[group] ?? group, names]),
+    [t('Vlastní motivy'), Object.keys(own).filter((n) => !presetNames.includes(n))],
+  ]);
+
+  /** The colour of the n-th little key in a theme's picture. */
+  function sampleKey(name: string, n: number, fallback: string) {
+    const pack = packs[name];
+    if (!pack) return fallback;
+    return pack.look === 'filled' ? splitSwatch(swatchAt(pack, n, 3)).background : (pack.key ?? fallback);
+  }
+
+  const cornerNames: Record<Corners, string> = { plain: t('Obyčejné'), cut: t('Zkosené'), brackets: t('Rohové značky') };
+  const overlayNames: Record<Overlay, string> = {
+    none: t('Žádný'),
+    scanlines: t('Řádky obrazovky'),
+    crt: t('Stará obrazovka (CRT)'),
+    halftone: t('Rastr'),
+    grain: t('Zrno'),
+  };
+  const labelNames: Record<Labels, string> = {
+    plain: t('Obyčejné'),
+    slashes: `// ${t('Nadpis')}`,
+    brackets: `[ ${t('Nadpis')} ]`,
+    dashes: `-- ${t('Nadpis')} --`,
+    prompt: `> ${t('Nadpis')}_`,
+  };
+  const sceneNames: Record<SceneKind, string> = {
+    none: t('Žádná'),
+    kanji: t('Znaky (katakana)'),
+    hud: t('Technický plakát'),
+    tube: t('Záře obrazovky'),
+    hazard: t('Výstražné pruhy'),
+    retrowave: t('Retro slunce'),
+    sakura: 'Sakura',
+    speedlines: t('Rychlostní čáry'),
+    twilight: t('Soumrak nad městem'),
+  };
 
   const colorRows: [keyof Colors, string][] = [
     ['accent', t('Zvýraznění')],
@@ -320,6 +424,19 @@
     models: t('Lokální modely'),
     discord: 'Discord',
   };
+  const widgetIcons: Record<string, string> = {
+    clock: 'clock',
+    media: 'circle-play',
+    system: 'cpu',
+    deck: 'gamepad-2',
+    timer: 'timer',
+    todo: 'circle-check',
+    processes: 'activity',
+    calendar: 'calendar-days',
+    ai: 'bot',
+    models: 'brain-circuit',
+    discord: 'discord',
+  };
   const widgetSizes: Record<string, [number, number]> = {
     clock: [4, 3],
     media: [5, 4],
@@ -431,6 +548,9 @@
   // Where the agent's program is, for the commands other tools have to run.
   let agentExe = $state('streamphone-agent.exe');
   let dashboardPort = $state<number | null>(null);
+  // While developing, the preview shows the dashboard being worked on instead
+  // of the one built into the agent.
+  const previewUrl = $derived((import.meta as any).env?.DEV ? '/' : `http://127.0.0.1:${dashboardPort ?? cfg?.port}/`);
   api('/api/info')
     .then((res) => res.json())
     .then((info) => {
@@ -544,7 +664,7 @@
     frame?.contentWindow?.postMessage({ type: 'streamphone:page', index: pageIndex }, '*');
   }
   $effect(() => {
-    if (tab === 'layout' && cfg) {
+    if (cfg) {
       void pageIndex;
       showPage();
     }
@@ -687,7 +807,23 @@
     ['filled', t('Celé barevné')],
   ];
 
+  // Editing a panel of buttons turns the preview to the page it is on.
+  $effect(() => {
+    if (tab !== 'keys') return;
+    const at = decks[Math.min(deckIndex, decks.length - 1)]?.page;
+    const index = at ? (cfg?.pages.indexOf(at) ?? -1) : -1;
+    if (index >= 0) untrack(() => (pageIndex = index));
+  });
+
   const packTitles: Record<string, string> = {
+    cyberpunk: 'Cyberpunk',
+    hud: 'HUD',
+    crt: 'CRT',
+    mecha: 'Mecha',
+    sakura: 'Sakura',
+    manga: 'Manga',
+    twilight: t('Soumrak'),
+    citypop: 'City pop',
     cotton: t('Cukrová vata'),
     lavender: t('Levandule'),
     sage: t('Šalvěj'),
@@ -720,6 +856,11 @@
     scanlines: t('Řádky obrazovky'),
     stripes: t('Proužky'),
     dots: t('Puntíky'),
+    petals: t('Okvětní lístky'),
+    halftone: t('Rastr'),
+    speedlines: t('Rychlostní čáry'),
+    hazard: t('Výstražný pruh'),
+    circuit: t('Obvody'),
   };
   const frameNames: Record<string, string> = {
     none: t('Žádný'),
@@ -728,12 +869,16 @@
     glow: t('Neonová záře'),
     inset: t('Zamáčknuté'),
     double: t('Dvojitý'),
+    ink: t('Komiksový obrys'),
+    brackets: t('Rohové značky'),
   };
   const shapeNames: Record<string, string> = {
     rounded: t('Zaoblené'),
     squircle: t('Kulatější'),
     circle: t('Kruh'),
     square: t('Hranaté'),
+    pill: t('Pilulka'),
+    cut: t('Zkosené'),
   };
   const gapNames: Record<string, string> = { tight: t('Těsné'), normal: t('Běžné'), loose: t('Volné') };
   const strokeNames: Record<string, string> = { thin: t('Tenké'), regular: t('Běžné'), bold: t('Tučné') };
@@ -765,7 +910,10 @@
     const c = deckConfig();
     for (const field of ['look', 'skin', 'frame', 'shape', 'stroke', 'ornament']) delete c[field];
     if (name) c.pack = name;
-    else delete c.pack;
+    else {
+      delete c.pack;
+      delete c.packColors;
+    }
   }
 
   function setDeck(field: string, value: unknown) {
@@ -839,7 +987,7 @@
 {#snippet slider(label: string, value: number, min: number, max: number, step: number, change: (v: number) => void, unit = '')}
   <label class="row">
     <span>{label}</span>
-    <input type="range" {min} {max} {step} {value} oninput={(e) => change(num(e))} />
+    <input type="range" {min} {max} {step} {value} style="--p:{max > min ? ((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 100 : 0}%" oninput={(e) => change(num(e))} />
     <output>{Math.round(value * 100) / 100}{unit}</output>
   </label>
 {/snippet}
@@ -861,22 +1009,47 @@
 {/snippet}
 
 <div class="shell">
-  <aside>
-    <header>
-      <h1>StreamPhone</h1>
-      {#if cfg}
-        <select class="language" title={t('Jazyk')} aria-label={t('Jazyk')} value={cfg.language ?? 'auto'} onchange={(e) => chooseLanguage(str(e))}>
+  <nav class="rail">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="5" y="13" width="38" height="22" rx="6.5" fill="none" stroke="currentColor" stroke-width="2.6" />
+        {#each [0, 1, 2] as col (col)}
+          {#each [0, 1] as row (row)}
+            <rect class:lit={col === 0 && row === 0} x={11.2 + col * 9} y={18.4 + row * 6.4} width="7.4" height="4.8" rx="1.5" />
+          {/each}
+        {/each}
+      </svg>
+      <div class="name">
+        <strong>StreamPhone</strong>
+        {#if update?.current}<small>v{update.current}</small>{/if}
+      </div>
+    </div>
+
+    {#each nav as [group, items] (group)}
+      <div class="group">{group}</div>
+      {#each items as [id, name, icon] (id)}
+        <button class="item" class:on={tab === id} onclick={() => (tab = id)} title={name}>
+          <Glyph name={icon} size={17} stroke={1.9} />
+          <span>{name}</span>
+          {#if id === 'link' && update?.found}<i class="dot"></i>{/if}
+        </button>
+      {/each}
+    {/each}
+
+    {#if cfg}
+      <label class="lang" title={t('Jazyk')}>
+        <Glyph name="globe" size={15} stroke={1.9} />
+        <select aria-label={t('Jazyk')} value={cfg.language ?? 'auto'} onchange={(e) => chooseLanguage(str(e))}>
           <option value="auto">{t('Podle zařízení')}</option>
           {#each Object.entries(LANGUAGES) as [code, name] (code)}
             <option value={code}>{name}</option>
           {/each}
         </select>
-      {/if}
-      <span class="state {status}">
-        {#if status === 'saving'}{t('Ukládám…')}{:else if status === 'saved'}{t('Uloženo')}{:else if status === 'error'}{t('Chyba')}{/if}
-      </span>
-    </header>
+      </label>
+    {/if}
+  </nav>
 
+  <aside>
     {#if status === 'error'}
       <p class="problem">{problem}</p>
     {/if}
@@ -901,28 +1074,10 @@
       </div>
     {/if}
 
-    <nav>
-      {#each tabs as [id, name] (id)}
-        <button class:on={tab === id} onclick={() => (tab = id)}>{name}</button>
-      {/each}
-    </nav>
-
     {#if cfg}
       <div class="pane">
         {#if tab === 'layout' && page}
           <h2>{t('Rozložení')}</h2>
-          <div class="chips">
-            {#each cfg.pages as pg, i (pg.id)}
-              <button
-                class:on={i === Math.min(pageIndex, cfg.pages.length - 1)}
-                onclick={() => {
-                  pageIndex = i;
-                  selectedId = null;
-                }}>{pg.name}</button
-              >
-            {/each}
-            <button class="plus" class:on={choosing} onclick={() => (choosing = !choosing)} title={t('Přidat stránku')}>+</button>
-          </div>
           {#if choosing}
             <fieldset class="gallery">
               <h3>{t('Přidat stránku')}</h3>
@@ -976,9 +1131,12 @@
           </div>
 
           <h3>{t('Přidat widget')}</h3>
-          <div class="actions">
+          <div class="adds">
             {#each Object.keys(widgetNames) as type (type)}
-              <button class="btn" onclick={() => addWidget(type)}>+ {widgetNames[type]}</button>
+              <button class="add" onclick={() => addWidget(type)}>
+                <Glyph name={widgetIcons[type]} size={19} stroke={1.8} />
+                <span>{widgetNames[type]}</span>
+              </button>
             {/each}
           </div>
           <p class="hint">{@html t('Widgety přetahuj přímo v náhledu vpravo. Velikost změníš tažením za roh. Překrývající se widgety jsou červené.')}</p>
@@ -1236,34 +1394,106 @@
           {/if}
         {:else if tab === 'theme'}
           <h2>{t('Motiv')}</h2>
-          <div class="themes">
-            {#each themeNames as name (name)}
-              {@const sample = resolveTheme(name, own)}
-              <div class="theme" class:on={currentPreset === name}>
-                <button
-                  class="sample"
-                  style="background:{sample.background?.fill ?? sample.colors.bg}"
-                  onclick={() => pickPreset(name)}
-                  aria-label={name}
-                >
-                  <i style="background:{sample.colors.card};border-color:{sample.colors.line};border-radius:{sample.card.radius * 2}px">
-                    <b style="background:{sample.colors.accent}"></b>
-                    <u style="background:{sample.colors.text}"></u>
-                    <u style="background:{sample.colors.dim};width:40%"></u>
-                  </i>
-                </button>
-                <span>
-                  {name}
-                  {#if own[name]}<button class="x" title={t('Smazat motiv')} onclick={() => removeTheme(name)}>×</button>{/if}
-                </span>
+          {#each themeGroups as [group, names] (group)}
+            {#if names.length}
+              <h3>{group}</h3>
+              <div class="themes">
+                {#each names as name (name)}
+                  {@const sample = resolveTheme(name, own)}
+                  <div class="theme" class:on={currentPreset === name}>
+                    <button
+                      class="sample"
+                      style="background:{sample.background?.fill ?? sample.colors.bg};font-family:{sample.font.family ?? 'inherit'}"
+                      onclick={() => pickPreset(name)}
+                      aria-label={themeTitle(name)}
+                    >
+                      <span
+                        class="s-card"
+                        class:cut={sample.fx.corners === 'cut'}
+                        class:ink={sample.fx.ink}
+                        style="background:{withOpacity(sample.colors.card, sample.card.opacity)};border-color:{sample.colors.line};border-radius:{Math.min(9, sample.card.radius * 1.7)}px;color:{sample.colors.text}"
+                      >
+                        <b>12:30</b>
+                        <u style="background:{sample.colors.accent}"></u>
+                      </span>
+                      <span class="s-keys">
+                        {#each [0, 1, 2] as n (n)}
+                          <i
+                            class:cut={sample.fx.corners === 'cut'}
+                            class:ink={sample.fx.ink}
+                            style="background:{sampleKey(name, n, withOpacity(sample.colors.cardHi, sample.card.opacity))};border-color:{packs[name]?.look === 'filled' ? 'transparent' : sample.colors.line};border-radius:{Math.min(7, sample.card.radius * 1.4)}px"
+                          ></i>
+                        {/each}
+                      </span>
+                    </button>
+                    <span class="t-name">
+                      {themeTitle(name)}
+                      {#if own[name]}<button class="x" title={t('Smazat motiv')} onclick={() => removeTheme(name)}>×</button>{/if}
+                    </span>
+                  </div>
+                {/each}
               </div>
-            {/each}
-          </div>
+            {/if}
+          {/each}
+          {#if packs[currentPreset] && decks.length}
+            <div class="tip">
+              <span>{t('Všechny panely tlačítek dostanou sadu „{name}“ a její barvy.', { name: themeTitle(currentPreset) })}</span>
+              <button class="btn primary" onclick={matchKeys}>{t('Sladit tlačítka s motivem')}</button>
+            </div>
+          {/if}
           <div class="actions">
             <button class="btn" onclick={saveAsTheme}>{t('Uložit jako vlastní motiv')}</button>
             <button class="btn danger" onclick={reset}>{t('Výchozí nastavení')}</button>
           </div>
           <p class="hint">{@html t('Vlastní motiv si zapamatuje barvy, karty, pozadí i písmo. Pak ho můžeš přiřadit jednotlivým stránkám.')}</p>
+        {:else if tab === 'fx'}
+          {@const custom = typeof cfg.theme === 'object' && cfg.theme?.fx !== undefined}
+          <h2>{t('Efekty')}</h2>
+          <label class="row">
+            <span>{t('Scéna na pozadí')}</span>
+            <select value={look.fx.scene} onchange={(e) => setFx('scene', str(e) as SceneKind)}>
+              {#each sceneKinds as kind (kind)}
+                <option value={kind}>{sceneNames[kind]}</option>
+              {/each}
+            </select>
+          </label>
+          <label class="row">
+            <span>{t('Animace')}</span>
+            <input type="checkbox" checked={look.fx.motion} onchange={(e) => setFx('motion', on(e))} />
+          </label>
+          <label class="row">
+            <span>{t('Efekt přes obraz')}</span>
+            <select value={look.fx.overlay} onchange={(e) => setFx('overlay', str(e) as Overlay)}>
+              {#each overlayKinds as kind (kind)}
+                <option value={kind}>{overlayNames[kind]}</option>
+              {/each}
+            </select>
+          </label>
+          {@render slider(t('Záře textu'), look.fx.glow, 0, 1, 0.05, (v) => setFx('glow', v))}
+          <label class="row">
+            <span>{t('Rohy karet')}</span>
+            <select value={look.fx.corners} onchange={(e) => setFx('corners', str(e) as Corners)}>
+              {#each cornerKinds as kind (kind)}
+                <option value={kind}>{cornerNames[kind]}</option>
+              {/each}
+            </select>
+          </label>
+          <label class="row">
+            <span>{t('Komiksový obrys')}</span>
+            <input type="checkbox" checked={look.fx.ink} onchange={(e) => setFx('ink', on(e))} />
+          </label>
+          <label class="row">
+            <span>{t('Nadpisy widgetů')}</span>
+            <select value={look.fx.labels} onchange={(e) => setFx('labels', str(e) as Labels)}>
+              {#each labelKinds as kind (kind)}
+                <option value={kind}>{labelNames[kind]}</option>
+              {/each}
+            </select>
+          </label>
+          <div class="actions">
+            <button class="btn" disabled={!custom} onclick={() => delete theme().fx}>{t('Efekty podle motivu')}</button>
+          </div>
+          <p class="hint">{@html t('Efekty dávají motivu charakter: konzole, komiks, stará obrazovka. Scéna je vidět v mezerách a přes průhledné karty; vlastní tapeta ji nahradí. Na starém telefonu animace klidně vypni.')}</p>
         {:else if tab === 'colors'}
           <h2>{t('Barvy')}</h2>
           {#each colorRows as [key, name] (key)}
@@ -1433,6 +1663,13 @@
                 </button>
               {/each}
             </div>
+
+            {#if deck.config?.pack}
+              <label class="row">
+                <span>{t('Barvy podle sady')}</span>
+                <input type="checkbox" checked={deck.config?.packColors === true} onchange={(e) => setDeck('packColors', on(e) || '')} />
+              </label>
+            {/if}
 
             <h3>{t('Vzhled tlačítek')}</h3>
             <label class="row">
@@ -1808,36 +2045,67 @@
 
   <main>
     {#if cfg}
-      <div class="phone" bind:clientWidth={phoneW} bind:clientHeight={phoneH}>
-        <iframe title={t('Náhled telefonu')} src="http://127.0.0.1:{dashboardPort ?? cfg.port}/" bind:this={frame} onload={() => tab === 'layout' && showPage()}></iframe>
-        {#if tab === 'layout' && page && phoneH}
-          <Layout
-            {page}
-            cols={g.cols}
-            rows={g.rows}
-            gap={look.gap}
-            width={phoneW}
-            height={phoneH}
-            selected={selectedId}
-            names={widgetNames}
-            onselect={(id) => (selectedId = id)}
-            onchange={place}
-          />
-        {/if}
+      <div class="bar">
+        <div class="tabs">
+          {#each cfg.pages as pg, i (pg.id)}
+            <button
+              class:on={i === Math.min(pageIndex, cfg.pages.length - 1)}
+              onclick={() => {
+                pageIndex = i;
+                selectedId = null;
+              }}>{pg.name}</button
+            >
+          {/each}
+          <button
+            class="plus"
+            class:on={choosing && tab === 'layout'}
+            title={t('Přidat stránku')}
+            aria-label={t('Přidat stránku')}
+            onclick={() => {
+              choosing = tab === 'layout' ? !choosing : true;
+              tab = 'layout';
+            }}>+</button
+          >
+        </div>
+        <span class="state {status}"><i></i>{status === 'saving' ? t('Ukládám…') : status === 'error' ? t('Chyba') : t('Uloženo')}</span>
       </div>
-      <p class="hint center">{@html t('Živý náhled. Změny se ukládají samy a na připojeném telefonu se projeví hned.')}</p>
+      <div class="stage">
+        <div class="phone" bind:clientWidth={phoneW} bind:clientHeight={phoneH}>
+          <iframe title={t('Náhled telefonu')} src={previewUrl} bind:this={frame} onload={showPage}></iframe>
+          {#if tab === 'layout' && page && phoneH}
+            <Layout
+              {page}
+              cols={g.cols}
+              rows={g.rows}
+              gap={look.gap}
+              width={phoneW}
+              height={phoneH}
+              selected={selectedId}
+              names={widgetNames}
+              onselect={(id) => (selectedId = id)}
+              onchange={place}
+            />
+          {/if}
+        </div>
+        <p class="hint center">{@html t('Živý náhled. Změny se ukládají samy a na připojeném telefonu se projeví hned.')}</p>
+      </div>
+    {:else if status !== 'error'}
+      <div class="stage"><div class="phone waiting"></div></div>
     {/if}
   </main>
 </div>
 
 <style>
+  /* The editor's own look: near-black surfaces, warm white text and the violet
+     of the key in the app's icon. Its variables carry an `e-` so that nothing
+     drawn with the dashboard's components (key packs, ornaments) picks them up. */
   :global(html),
   :global(body) {
     margin: 0;
     height: 100%;
-    background: #0b0b0d;
-    color: #f5f5f7;
-    font: 14px/1.4 -apple-system, 'SF Pro Text', Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+    background: #0b0b0e;
+    color: #f1eee8;
+    font: 13.5px/1.45 'Segoe UI Variable Text', 'Segoe UI', -apple-system, 'SF Pro Text', Inter, system-ui, Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   :global(#app) {
@@ -1847,86 +2115,243 @@
     box-sizing: border-box;
   }
   .shell {
+    --e-bg: #0b0b0e;
+    --e-rail: #0e0e12;
+    --e-panel: #131318;
+    --e-raise: #1c1c23;
+    --e-raise2: #26262f;
+    --e-hover: #30303b;
+    --e-line: rgba(255, 255, 255, 0.07);
+    --e-line2: rgba(255, 255, 255, 0.13);
+    --e-text: #f1eee8;
+    --e-dim: #b3afba;
+    --e-mute: #7a7683;
+    --e-accent: #a394ff;
+    --e-accent-hi: #b9adff;
+    --e-accent-ink: #130f2b;
+    --e-accent-soft: rgba(163, 148, 255, 0.14);
+    --e-ok: #4ade80;
+    --e-warn: #fbbf24;
+    --e-bad: #ff6b6b;
     display: flex;
     height: 100%;
+    color: var(--e-text);
+    background: var(--e-bg);
   }
-  aside {
-    width: 420px;
+  .shell :global(::selection) {
+    background: rgba(163, 148, 255, 0.4);
+  }
+  /* Thin scrollbars that only show their thumb. */
+  .shell :global(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--e-raise2) transparent;
+  }
+  .shell :global(::-webkit-scrollbar) {
+    width: 10px;
+    height: 10px;
+  }
+  .shell :global(::-webkit-scrollbar-thumb) {
+    background: var(--e-raise2);
+    border-radius: 10px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  .shell :global(::-webkit-scrollbar-thumb:hover) {
+    background-color: var(--e-hover);
+  }
+
+  /* ---- Navigation on the left ---- */
+  .rail {
+    width: 204px;
     flex: none;
     display: flex;
     flex-direction: column;
-    background: #161618;
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 16px 10px 12px;
+    background: var(--e-rail);
+    border-right: 1px solid var(--e-line);
+    overflow-y: auto;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 8px 10px;
+  }
+  .mark {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    color: var(--e-text);
+  }
+  .mark rect:not([fill]) {
+    fill: #4a4a55;
+  }
+  .mark rect.lit {
+    fill: var(--e-accent);
+  }
+  .name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+  }
+  .name strong {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .name small {
+    color: var(--e-mute);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .group {
+    margin: 14px 10px 5px;
+    color: var(--e-mute);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+  .item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 10px;
+    margin: 1px 0;
+    border-radius: 9px;
+    color: var(--e-dim);
+    font-weight: 600;
+    text-align: left;
+    transition: background 0.12s, color 0.12s;
+  }
+  .item:hover {
+    background: var(--e-raise);
+    color: var(--e-text);
+  }
+  .item.on {
+    background: var(--e-accent-soft);
+    color: var(--e-text);
+  }
+  .item.on :global(svg) {
+    color: var(--e-accent);
+  }
+  .item.on::before {
+    content: '';
+    position: absolute;
+    left: -10px;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--e-accent);
+  }
+  .item span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .item .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--e-accent);
+  }
+  .lang {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding: 12px 8px 0;
+    color: var(--e-mute);
+  }
+  .lang select {
+    padding: 5px 26px 5px 8px;
+    font-size: 12.5px;
+    background-color: transparent;
+    border-color: var(--e-line);
+    color: var(--e-dim);
+  }
+  /* A narrow window keeps only the pictures. */
+  @media (max-width: 1150px) {
+    .rail {
+      width: 58px;
+      padding: 14px 8px 10px;
+    }
+    .brand {
+      padding: 2px 4px 8px;
+    }
+    .name,
+    .group,
+    .item span,
+    .lang {
+      display: none;
+    }
+    .item {
+      justify-content: center;
+      padding: 0;
+      height: 38px;
+    }
+    .item .dot {
+      position: absolute;
+      right: 7px;
+      top: 7px;
+    }
+    .item.on::before {
+      left: -8px;
+    }
+    .rail .group + .item {
+      margin-top: 10px;
+    }
+  }
+
+  /* ---- Settings ---- */
+  aside {
+    width: 408px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    background: var(--e-panel);
+    border-right: 1px solid var(--e-line);
     min-height: 0;
   }
-  header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: 20px 22px 8px;
-  }
-  .language {
-    flex: 0 1 150px;
-    margin: 0 10px 0 auto;
-    padding: 4px 6px;
-    font-size: 12px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
   h2 {
-    margin: 0 0 14px;
-    font-size: 22px;
+    margin: 0 0 16px;
+    font-size: 21px;
     font-weight: 700;
     letter-spacing: -0.02em;
   }
   h3 {
-    margin: 18px 0 8px;
-    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 22px 0 8px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #8e8e93;
+    color: var(--e-mute);
   }
-  .state {
-    font-size: 12px;
-    color: #8e8e93;
-  }
-  .state.saved {
-    color: #30d158;
-  }
-  .state.error {
-    color: #ff453a;
+  h3::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--e-line);
   }
   .problem {
-    margin: 0 22px 8px;
+    margin: 14px 18px 0;
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(255, 69, 58, 0.14);
-    color: #ff8a82;
-  }
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    padding: 8px 18px 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  }
-  nav button {
-    margin: 3px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    color: #c7c7cc;
-    font-weight: 600;
-  }
-  nav button.on {
-    background: #0a84ff;
-    color: #fff;
+    background: rgba(255, 107, 107, 0.12);
+    border: 1px solid rgba(255, 107, 107, 0.3);
+    color: #ffa3a3;
   }
   .pane {
-    padding: 20px 22px 40px;
+    padding: 22px 20px 44px;
     overflow-y: auto;
     min-height: 0;
     flex: 1;
@@ -1943,49 +2368,151 @@
     opacity: 0.35;
     cursor: default;
   }
+  .shell :global(button:focus-visible),
+  .shell :global(input:focus-visible),
+  .shell :global(select:focus-visible),
+  .shell :global(textarea:focus-visible) {
+    outline: 2px solid var(--e-accent);
+    outline-offset: 1px;
+  }
   .row {
     display: flex;
     align-items: center;
-    min-height: 40px;
-    padding: 4px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    min-height: 42px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--e-line);
   }
   .row.top {
     align-items: flex-start;
     padding: 10px 0;
   }
   .row > span:first-child {
-    flex: 0 0 132px;
-    color: #c7c7cc;
+    flex: 0 0 136px;
+    padding-right: 10px;
+    color: var(--e-dim);
   }
   .row output {
-    flex: 0 0 52px;
+    flex: 0 0 50px;
     text-align: right;
-    color: #8e8e93;
+    color: var(--e-mute);
     font-variant-numeric: tabular-nums;
   }
+
+  /* Sliders: a thin track filled up to the thumb. */
   input[type='range'] {
     flex: 1;
     min-width: 0;
-    accent-color: #0a84ff;
+    height: 22px;
+    margin: 0;
+    background: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
   }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--e-accent) var(--p, 0%), var(--e-raise2) var(--p, 0%));
+  }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    margin-top: -5.5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    transition: transform 0.12s;
+  }
+  input[type='range']:hover::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+  input[type='range']::-moz-range-track {
+    height: 4px;
+    border-radius: 4px;
+    background: var(--e-raise2);
+  }
+  input[type='range']::-moz-range-progress {
+    height: 4px;
+    border-radius: 4px;
+    background: var(--e-accent);
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  /* Check boxes are switches. */
   input[type='checkbox'] {
-    width: 18px;
-    height: 18px;
-    margin-left: auto;
-    accent-color: #0a84ff;
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 36px;
+    height: 21px;
+    margin: 0 0 0 auto;
+    border-radius: 21px;
+    background: var(--e-raise2);
+    cursor: pointer;
+    transition: background 0.15s;
   }
+  input[type='checkbox']::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #c9c6cf;
+    transition: transform 0.15s, background 0.15s;
+  }
+  input[type='checkbox']:checked {
+    background: var(--e-accent);
+  }
+  input[type='checkbox']:checked::before {
+    transform: translateX(15px);
+    background: #fff;
+  }
+
   input[type='text'],
+  input[type='password'],
   input[type='time'],
   select {
     font: inherit;
     color: inherit;
-    background: #2c2c2e;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: var(--e-raise);
+    border: 1px solid var(--e-line2);
     border-radius: 8px;
-    padding: 6px 9px;
+    padding: 7px 10px;
     min-width: 0;
     flex: 1;
+    transition: border-color 0.12s, background-color 0.12s;
+  }
+  input[type='text']:hover,
+  input[type='password']:hover,
+  input[type='time']:hover,
+  select:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+  input::placeholder {
+    color: var(--e-mute);
+  }
+  select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 28px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b3afba' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    cursor: pointer;
+  }
+  select :global(option) {
+    background: #1c1c23;
+    color: #f1eee8;
   }
   input[type='color'] {
     width: 34px;
@@ -1999,7 +2526,7 @@
   }
   .code {
     margin-left: 8px;
-    font-family: ui-monospace, Consolas, monospace;
+    font-family: 'Cascadia Mono', ui-monospace, Consolas, monospace;
     font-size: 12px;
   }
   .x {
@@ -2007,90 +2534,123 @@
     height: 26px;
     margin-left: 6px;
     border-radius: 50%;
-    color: #8e8e93;
+    color: var(--e-mute);
     flex: none;
   }
   .x:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    background: var(--e-raise2);
+    color: var(--e-text);
   }
   input[type='file'] {
     display: none;
   }
   .btn {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     padding: 7px 13px;
-    margin-left: 8px;
     border-radius: 9px;
-    background: #2c2c2e;
+    background: var(--e-raise);
+    border: 1px solid var(--e-line2);
     font-weight: 600;
     cursor: pointer;
     flex: none;
+    transition: background 0.12s, border-color 0.12s, transform 0.08s;
   }
   .btn:hover:not(:disabled) {
-    background: #3a3a3c;
+    background: var(--e-raise2);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .btn.danger {
-    color: #ff453a;
+    color: var(--e-bad);
+  }
+  .btn.danger:hover:not(:disabled) {
+    background: rgba(255, 107, 107, 0.12);
+    border-color: rgba(255, 107, 107, 0.35);
+  }
+  .btn.primary {
+    background: var(--e-accent);
+    border-color: transparent;
+    color: var(--e-accent-ink);
+  }
+  .btn.primary:hover:not(:disabled) {
+    background: var(--e-accent-hi);
+    border-color: transparent;
+  }
+  .row .btn,
+  .row :global(label.btn) {
+    margin-left: 8px;
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
-    margin: 12px 0 4px -8px;
+    gap: 8px;
+    margin: 14px 0 4px;
   }
   .hint {
-    color: #8e8e93;
+    color: var(--e-mute);
     font-size: 12.5px;
     margin: 14px 0 0;
   }
   .hint.first {
     margin: 0 0 10px;
   }
+  .hint.center {
+    text-align: center;
+  }
+  .hint :global(strong) {
+    color: var(--e-dim);
+  }
   textarea {
     width: 100%;
-    font: 11.5px/1.45 ui-monospace, Consolas, monospace;
-    color: #c7c7cc;
-    background: #1c1c1e;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    font: 11.5px/1.45 'Cascadia Mono', ui-monospace, Consolas, monospace;
+    color: var(--e-dim);
+    background: var(--e-bg);
+    border: 1px solid var(--e-line2);
     border-radius: 8px;
     padding: 8px 10px;
     resize: vertical;
   }
-  .hint.center {
-    text-align: center;
-  }
   .pane :global(code) {
-    font-family: ui-monospace, Consolas, monospace;
-    color: #c7c7cc;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--e-raise);
+    font-family: 'Cascadia Mono', ui-monospace, Consolas, monospace;
+    font-size: 0.92em;
+    color: var(--e-dim);
   }
   fieldset {
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--e-line);
     border-radius: 14px;
-    margin: 14px 0 0;
-    padding: 6px 14px 12px;
+    background: rgba(255, 255, 255, 0.018);
+    margin: 16px 0 0;
+    padding: 6px 14px 14px;
     min-width: 0;
   }
-
+  fieldset h3:first-child {
+    margin-top: 12px;
+  }
   .chips {
     display: flex;
     flex-wrap: wrap;
-    margin: 0 -3px 10px;
+    gap: 6px;
+    margin: 0 0 10px;
   }
   .chips button {
-    margin: 3px;
     padding: 6px 12px;
-    border-radius: 9px;
-    background: #2c2c2e;
+    border-radius: 8px;
+    background: var(--e-raise);
     font-weight: 600;
-    color: #c7c7cc;
+    color: var(--e-dim);
+  }
+  .chips button:hover {
+    background: var(--e-raise2);
   }
   .chips button.on {
-    background: #f5f5f7;
+    background: var(--e-text);
     color: #000;
-  }
-  .chips .plus {
-    background: none;
-    border: 1px dashed rgba(255, 255, 255, 0.25);
   }
   .code.big {
     font-size: 17px;
@@ -2105,53 +2665,63 @@
     margin: 4px 0;
   }
   .update {
-    margin: 0 22px 10px;
-    padding: 10px 12px;
+    margin: 14px 18px 0;
+    padding: 12px 14px;
     border-radius: 12px;
-    background: rgba(10, 132, 255, 0.14);
-    border: 1px solid rgba(10, 132, 255, 0.35);
+    background: var(--e-accent-soft);
+    border: 1px solid rgba(163, 148, 255, 0.35);
     display: flex;
     flex-direction: column;
   }
   .update small {
-    color: #8e8e93;
+    color: var(--e-dim);
     margin-top: 2px;
   }
   .update .actions {
-    margin: 8px 0 0 -8px;
+    margin: 10px 0 0;
   }
   .update details {
-    margin-top: 6px;
-    color: #c7c7cc;
+    margin-top: 8px;
+    color: var(--e-dim);
     font-size: 12px;
   }
   .update pre {
     white-space: pre-wrap;
     max-height: 180px;
     overflow-y: auto;
-    font: 11.5px/1.45 ui-monospace, Consolas, monospace;
+    font: 11.5px/1.45 'Cascadia Mono', ui-monospace, Consolas, monospace;
   }
   .update .bad {
-    color: #ff8a82;
+    color: #ffa3a3;
     margin: 6px 0 0;
-  }
-  .btn.primary {
-    background: #0a84ff;
-    color: #fff;
-  }
-  .btn.primary:hover:not(:disabled) {
-    background: #2a95ff;
   }
   .badge {
     margin-left: 6px;
     padding: 2px 8px;
     border-radius: 20px;
-    background: rgba(48, 209, 88, 0.18);
-    color: #30d158;
+    background: rgba(74, 222, 128, 0.16);
+    color: var(--e-ok);
     font-size: 11px;
     font-weight: 700;
     vertical-align: 2px;
   }
+  .tip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--e-accent-soft);
+    border: 1px solid rgba(163, 148, 255, 0.28);
+    color: var(--e-dim);
+    font-size: 12.5px;
+  }
+  .tip span {
+    flex: 1;
+  }
+
+  /* ---- Ready-made pages ---- */
   .gallery {
     margin: 0 0 14px;
   }
@@ -2166,11 +2736,13 @@
     text-align: left;
     padding: 9px;
     border-radius: 12px;
-    background: #1c1c1e;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--e-raise);
+    border: 1px solid var(--e-line);
+    transition: border-color 0.12s, transform 0.12s;
   }
   .card:hover {
-    border-color: #0a84ff;
+    border-color: var(--e-accent);
+    transform: translateY(-1px);
   }
   .card strong {
     margin-top: 8px;
@@ -2178,7 +2750,7 @@
   }
   .card small {
     margin-top: 2px;
-    color: #8e8e93;
+    color: var(--e-mute);
     font-size: 11.5px;
     line-height: 1.35;
   }
@@ -2193,7 +2765,7 @@
     overflow: hidden;
   }
   .mini.empty {
-    border: 1px dashed rgba(255, 255, 255, 0.25);
+    border: 1px dashed var(--e-line2);
     background: none;
   }
   .mini i {
@@ -2205,13 +2777,13 @@
     width: 100%;
     height: 100%;
     border-radius: 4px;
-    background: #2c2c2e;
+    background: #2a2a33;
   }
   .mini .what {
     display: grid;
     place-items: center;
     overflow: hidden;
-    color: #c7c7cc;
+    color: var(--e-dim);
     font-size: 9px;
     font-style: normal;
     font-weight: 600;
@@ -2226,10 +2798,6 @@
     border-radius: 2px;
     opacity: 0.9;
   }
-  fieldset h3:first-child {
-    margin-top: 10px;
-  }
-
   .qr {
     width: 220px;
     margin: 14px auto 0;
@@ -2243,104 +2811,149 @@
     height: auto;
   }
 
-  /* Theme tiles */
+  /* ---- Themes: each tile is the theme in small ---- */
   .themes {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    grid-gap: 12px;
+    gap: 10px;
   }
   .theme {
+    min-width: 0;
     text-align: center;
-    font-size: 12.5px;
-    color: #c7c7cc;
+    font-size: 12px;
+    color: var(--e-dim);
   }
-  .theme > span {
+  .t-name {
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 26px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .theme.on .t-name {
+    color: var(--e-text);
+    font-weight: 600;
   }
   .sample {
-    display: block;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     width: 100%;
-    height: 70px;
-    padding: 10px;
-    border-radius: 12px;
-    border: 2px solid transparent;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+    height: 74px;
+    padding: 6px;
+    border-radius: 11px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--e-line2);
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .sample:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3), 0 6px 16px rgba(0, 0, 0, 0.4);
   }
   .theme.on .sample {
-    border-color: #0a84ff;
+    box-shadow: 0 0 0 2px var(--e-panel), 0 0 0 4px var(--e-accent);
   }
-  .sample i {
+  .s-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 8px;
+    border: 1px solid;
+    text-align: left;
+  }
+  .s-card b {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .s-card u {
     display: block;
-    height: 100%;
-    padding: 8px;
+    width: 46%;
+    height: 3px;
+    border-radius: 3px;
+  }
+  .s-keys {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    height: 17px;
+  }
+  .s-keys i {
     border: 1px solid;
   }
-  .sample b,
-  .sample u {
-    display: block;
-    height: 5px;
-    border-radius: 3px;
-    margin-bottom: 5px;
-    width: 70%;
+  .sample .cut {
+    border-radius: 0 !important;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   }
-  .sample b {
-    width: 30%;
-    height: 8px;
+  .sample .ink {
+    border-width: 2px;
+    box-shadow: 2px 2px 0 #111;
   }
 
   /* Wallpapers */
   .walls {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    grid-gap: 10px;
+    gap: 10px;
     margin-bottom: 12px;
   }
   .wall {
-    height: 62px;
+    height: 64px;
     border-radius: 10px;
-    background: #2c2c2e center / cover no-repeat;
+    background: var(--e-raise) center / cover no-repeat;
     border: 2px solid transparent;
     display: grid;
     place-items: center;
-    color: #c7c7cc;
+    color: var(--e-dim);
     font-weight: 600;
     cursor: pointer;
   }
   .wall.on {
-    border-color: #0a84ff;
+    border-color: var(--e-accent);
   }
   .wall.add {
-    border: 1px dashed rgba(255, 255, 255, 0.25);
+    border: 1px dashed var(--e-line2);
     background: none;
   }
+  .wall.add:hover {
+    border-color: var(--e-accent);
+    color: var(--e-text);
+  }
 
-  /* Deck keys */
+  /* ---- Deck keys ---- */
   .keys {
     display: grid;
-    grid-gap: 6px;
+    gap: 6px;
     margin: 14px 0 4px;
   }
   .keycap {
     height: 44px;
     border-radius: 10px;
-    background: #2c2c2e;
+    background: var(--e-raise);
     border: 2px solid transparent;
     display: grid;
     place-items: center;
     overflow: hidden;
     font-size: 11px;
+    transition: background 0.12s;
+  }
+  .keycap:hover {
+    background: var(--e-raise2);
   }
   .keycap.on {
-    border-color: #0a84ff;
+    border-color: var(--e-accent);
+    background: var(--e-accent-soft);
   }
   .keycap.add {
     background: none;
-    border: 1px dashed rgba(255, 255, 255, 0.25);
+    border: 1px dashed var(--e-line2);
     font-size: 18px;
-    color: #8e8e93;
+    color: var(--e-mute);
   }
   .keycap img {
     width: 26px;
@@ -2364,9 +2977,13 @@
     margin: 0 6px 6px 0;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    transition: transform 0.1s;
+  }
+  .swatch:hover {
+    transform: scale(1.15);
   }
   .swatch.on {
-    box-shadow: 0 0 0 2px #161618, 0 0 0 4px #0a84ff;
+    box-shadow: 0 0 0 2px var(--e-panel), 0 0 0 4px var(--e-accent);
   }
   .picker {
     flex: 1;
@@ -2379,28 +2996,84 @@
   .groups {
     display: flex;
     flex-wrap: wrap;
-    margin: 0 -2px 6px;
+    gap: 4px;
+    margin: 0 0 6px;
   }
   .groups button {
-    margin: 2px;
     padding: 3px 8px;
     border-radius: 7px;
-    background: #2c2c2e;
-    color: #c7c7cc;
+    background: var(--e-raise);
+    color: var(--e-dim);
     font-size: 11.5px;
     font-weight: 600;
   }
   .groups button.on {
-    background: #f5f5f7;
+    background: var(--e-text);
     color: #000;
   }
   .icons {
     max-height: 210px;
     overflow-y: auto;
   }
+  .icons button {
+    width: 30px;
+    height: 30px;
+    margin: 0 3px 3px 0;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    color: var(--e-dim);
+  }
+  .icons button:hover {
+    background: var(--e-raise2);
+    color: var(--e-text);
+  }
+  .icons button.on {
+    background: var(--e-accent);
+    color: var(--e-accent-ink);
+  }
+  /* What can be put on a page, as tiles. */
+  .adds {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 11px 4px 8px;
+    border-radius: 11px;
+    background: var(--e-raise);
+    border: 1px solid var(--e-line);
+    color: var(--e-dim);
+    font-size: 11.5px;
+    font-weight: 600;
+    transition: background 0.12s, color 0.12s, border-color 0.12s, transform 0.12s;
+  }
+  /* Long names (other languages) wrap onto a second line instead of being cut. */
+  .add span {
+    max-width: 100%;
+    min-height: 2.4em;
+    display: flex;
+    align-items: center;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .add:hover {
+    background: var(--e-accent-soft);
+    border-color: rgba(163, 148, 255, 0.4);
+    color: var(--e-text);
+    transform: translateY(-1px);
+  }
+  .add:hover :global(svg) {
+    color: var(--e-accent);
+  }
   .packs {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
     gap: 8px;
     margin-bottom: 6px;
   }
@@ -2408,18 +3081,24 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 7px 6px 6px;
+    padding: 9px 6px 6px;
     border-radius: 12px;
-    background: #1c1c1e;
+    background: var(--e-raise);
     border: 2px solid transparent;
+    transition: background 0.12s, transform 0.12s;
+  }
+  .pack:hover {
+    background: var(--e-raise2);
+    transform: translateY(-1px);
   }
   .pack.on {
-    border-color: #0a84ff;
+    border-color: var(--e-accent);
+    background: var(--e-accent-soft);
   }
   .pack small {
-    margin-top: 5px;
+    margin-top: 6px;
     font-size: 11px;
-    color: #c7c7cc;
+    color: var(--e-dim);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2453,15 +3132,23 @@
   .pack-keys.shape-squircle i {
     border-radius: 9px;
   }
-  .pack-keys.shape-circle i {
+  .pack-keys.shape-circle i,
+  .pack-keys.shape-pill i {
     border-radius: 50%;
   }
   .pack-keys.shape-square i {
     border-radius: 2px;
   }
+  .pack-keys.shape-cut i {
+    border-radius: 0;
+    clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  }
   .pack-keys i.look-glyph,
   .pack-keys i.look-tinted {
     color: var(--tint);
+  }
+  .pack-keys i.look-tinted {
+    background: color-mix(in srgb, var(--tint) 22%, #17171c);
   }
   .pack-keys i.frame-bevel {
     border: 2px solid rgba(255, 255, 255, 0.85);
@@ -2474,43 +3161,127 @@
     border: 1.5px solid var(--tint);
     box-shadow: 0 0 6px var(--tint);
   }
-  .icons button {
-    width: 30px;
-    height: 30px;
-    margin: 0 3px 3px 0;
-    border-radius: 7px;
-    display: grid;
-    place-items: center;
-    color: #c7c7cc;
+  .pack-keys i.frame-ink {
+    border: 2px solid #111;
+    box-shadow: 2px 2px 0 #111;
+    overflow: visible;
   }
-  .icons button:hover {
-    background: rgba(255, 255, 255, 0.08);
-  }
-  .icons button.on {
-    background: #0a84ff;
-    color: #fff;
+  .pack-keys i.frame-brackets {
+    border-color: transparent;
+    background:
+      linear-gradient(var(--tint), var(--tint)) left top / 8px 1.5px no-repeat,
+      linear-gradient(var(--tint), var(--tint)) left top / 1.5px 8px no-repeat,
+      linear-gradient(var(--tint), var(--tint)) right bottom / 8px 1.5px no-repeat,
+      linear-gradient(var(--tint), var(--tint)) right bottom / 1.5px 8px no-repeat,
+      var(--keybg, #2c2c2e);
   }
 
-  /* Preview */
+  /* ---- The phone on the right ---- */
   main {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(163, 148, 255, 0.07), transparent 62%),
+      radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.4px) 0 0 / 22px 22px,
+      var(--e-bg);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 10px 20px;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--e-panel);
+    border: 1px solid var(--e-line);
+  }
+  .tabs button {
+    padding: 5px 13px;
+    border-radius: 8px;
+    color: var(--e-dim);
+    font-weight: 600;
+    transition: background 0.12s, color 0.12s;
+  }
+  .tabs button:hover {
+    color: var(--e-text);
+    background: var(--e-raise);
+  }
+  .tabs button.on {
+    background: var(--e-raise2);
+    color: var(--e-text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+  .tabs .plus {
+    padding: 5px 11px;
+    color: var(--e-mute);
+  }
+  .tabs .plus.on {
+    background: var(--e-accent);
+    color: var(--e-accent-ink);
+  }
+  .state {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--e-mute);
+    white-space: nowrap;
+  }
+  .state i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--e-ok);
+  }
+  .state.saving i {
+    background: var(--e-warn);
+    animation: pulse 0.9s ease-in-out infinite;
+  }
+  .state.error {
+    color: var(--e-bad);
+  }
+  .state.error i {
+    background: var(--e-bad);
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  .stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 24px;
-    background: radial-gradient(circle at 50% 35%, #1b1b20, #0b0b0d 70%);
+    padding: 8px 34px 40px;
   }
   .phone {
     width: min(100%, 900px);
     /* The frame keeps a phone's proportions (19.5 : 9, lying on its side). */
     position: relative;
     padding-top: min(46.2%, 415px);
-    border-radius: 34px;
+    border-radius: 30px;
     background: #000;
-    box-shadow: 0 0 0 10px #1c1c1e, 0 0 0 11px rgba(255, 255, 255, 0.12), 0 30px 80px rgba(0, 0, 0, 0.6);
+    box-shadow:
+      0 0 0 2px #2b2b33,
+      0 0 0 10px #131317,
+      0 0 0 11px rgba(255, 255, 255, 0.1),
+      0 34px 80px rgba(0, 0, 0, 0.65);
     overflow: hidden;
+  }
+  .phone.waiting {
+    animation: pulse 1.4s ease-in-out infinite;
   }
   iframe {
     position: absolute;
@@ -2519,5 +3290,8 @@
     width: 100%;
     height: 100%;
     border: 0;
+  }
+  .stage .hint {
+    margin-top: 26px;
   }
 </style>

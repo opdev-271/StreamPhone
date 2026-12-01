@@ -36,8 +36,11 @@
   function style(b: DeckButton, i: number) {
     const look = lookOf(b);
     const fromPack = pack ? splitSwatch(swatchAt(pack, i, cols)) : undefined;
-    const tint = color(b.color) ?? fromPack?.background;
-    const ink = color(b.ink) ?? (b.color ? undefined : fromPack?.ink);
+    // `packColors`: the pack's palette wins over the keys' own colours, so a
+    // deck that was coloured key by key can still be dressed in one go.
+    const forced = c.packColors === true && !!fromPack;
+    const tint = forced ? fromPack!.background : (color(b.color) ?? fromPack?.background);
+    const ink = color(b.ink) ?? (b.color && !forced ? undefined : fromPack?.ink);
     const vars: string[] = [];
     // A coloured tile needs some colour; a bare glyph follows the text colour.
     if (tint) vars.push(`--tint:${tint}`);
@@ -133,9 +136,11 @@
   }
   .key {
     --tint: var(--text);
+    --face: var(--key, var(--card));
+    --edge: var(--line);
     position: relative;
-    background: var(--sheen), var(--key, var(--card));
-    border: 1px solid var(--line);
+    background: var(--key-edges, none), var(--key-sheen, var(--sheen)), var(--face);
+    border: var(--line-w, 1px) solid var(--line);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     -webkit-backdrop-filter: var(--card-blur);
@@ -174,6 +179,19 @@
   .shape-square .key {
     border-radius: 0.6vmin;
   }
+  .shape-pill .key {
+    border-radius: 999px;
+  }
+  /* Two corners cut off. Clipping also cuts the border there, so the slanted
+     edges are painted back as thin lines in the background. */
+  .shape-cut .key {
+    --c: 2.2vmin;
+    --stop: calc(var(--c) * 0.7071 + 0.3vmin);
+    border-radius: 0;
+    -webkit-clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+    clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+    --key-edges: linear-gradient(135deg, var(--edge) var(--stop), transparent var(--stop)), linear-gradient(315deg, var(--edge) var(--stop), transparent var(--stop));
+  }
 
   /* Frames. */
   .frame-bevel {
@@ -184,10 +202,34 @@
       0 0.9vmin 1.8vmin rgba(0, 0, 0, 0.3);
   }
   .frame-outline {
+    --edge: var(--tint);
     border: 0.35vmin solid var(--tint);
     box-shadow: none;
   }
+  /* A comic panel: a thick ink line and a hard shadow. */
+  .frame-ink {
+    --edge: #111;
+    border: 0.55vmin solid #111;
+    box-shadow: 0.7vmin 0.7vmin 0 #111;
+  }
+  .frame-ink.key {
+    margin: 0 0.7vmin 0.7vmin 0;
+  }
+  /* Brackets in the corners, the key itself stays bare. */
+  .frame-brackets {
+    --b: var(--tint);
+    --bl: 26%;
+    --bt: 0.4vmin;
+    border-color: transparent;
+    box-shadow: none;
+    --key-edges:
+      linear-gradient(var(--b), var(--b)) left top / var(--bl) var(--bt) no-repeat, linear-gradient(var(--b), var(--b)) left top / var(--bt) var(--bl) no-repeat,
+      linear-gradient(var(--b), var(--b)) right top / var(--bl) var(--bt) no-repeat, linear-gradient(var(--b), var(--b)) right top / var(--bt) var(--bl) no-repeat,
+      linear-gradient(var(--b), var(--b)) left bottom / var(--bl) var(--bt) no-repeat, linear-gradient(var(--b), var(--b)) left bottom / var(--bt) var(--bl) no-repeat,
+      linear-gradient(var(--b), var(--b)) right bottom / var(--bl) var(--bt) no-repeat, linear-gradient(var(--b), var(--b)) right bottom / var(--bt) var(--bl) no-repeat;
+  }
   .frame-glow {
+    --edge: var(--tint);
     border: 0.3vmin solid var(--tint);
     box-shadow:
       0 0 1.6vmin var(--tint),
@@ -204,6 +246,7 @@
       inset 0 -0.3vmin 0 rgba(255, 255, 255, 0.18);
   }
   .frame-double {
+    --edge: var(--tint);
     border: 0.3vmin solid var(--tint);
     box-shadow:
       0 0 0 0.6vmin var(--bg),
@@ -241,6 +284,8 @@
     background: none;
     box-shadow: none;
     color: var(--ink, var(--tint));
+    /* Tube-screen themes make the symbols glow like their text. */
+    filter: var(--glow-f, none);
   }
   .glyph .tile:not(.pic) :global(svg) {
     width: 86%;
@@ -249,7 +294,7 @@
 
   /* tinted: the icon in its colour on a wash of the same colour. */
   .tinted {
-    background: var(--sheen), var(--wash);
+    --face: var(--wash);
   }
   .tinted .tile:not(.pic) {
     background: none;
@@ -263,8 +308,13 @@
 
   /* filled: the whole key is the colour. */
   .filled {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 70%), var(--tint);
+    --face: var(--tint);
+    --key-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 70%);
     --label-default: rgba(255, 255, 255, 0.92);
+  }
+  /* Flat looks keep their colour flat. */
+  .filled.frame-ink {
+    --key-sheen: none;
   }
   .filled.frame-none,
   .filled:not([class*='frame-']) {

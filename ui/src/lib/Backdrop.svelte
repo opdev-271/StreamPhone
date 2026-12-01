@@ -1,9 +1,15 @@
 <script lang="ts">
-  import { assetUrl, type Background } from './theme';
+  import Scene from './Scene.svelte';
+  import { assetUrl, type Background, type SceneKind } from './theme';
 
   // `fixed` covers the whole screen behind every page; otherwise it fills the
   // page it sits in.
-  let { background, fixed = false }: { background: Background | null; fixed?: boolean } = $props();
+  let {
+    background,
+    fixed = false,
+    scene = 'none',
+    motion = true,
+  }: { background: Background | null; fixed?: boolean; scene?: SceneKind; motion?: boolean } = $props();
 
   const fit = $derived(background?.fit ?? 'cover');
   const size = $derived(fit === 'stretch' ? '100% 100%' : fit === 'tile' ? 'auto' : fit);
@@ -26,6 +32,10 @@
   {/if}
   {#if dim > 0}
     <div class="layer" style="background:rgba(0,0,0,{dim})"></div>
+  {/if}
+  <!-- A picture of the user's own replaces the theme's drawing. -->
+  {#if scene !== 'none' && !background?.image}
+    <Scene kind={scene} {motion} />
   {/if}
 </div>
 

@@ -6,6 +6,14 @@ Versions follow [semantic versioning](https://semver.org/). Each version has a `
 
 - **macOS app**, being tried out: `scripts/build-mac.sh` builds StreamPhone.app and a .dmg on a Mac (Apple silicon, Intel or universal). The app lives in the menu bar, a click on the Dock icon brings the window back, and macOS is told why StreamPhone needs the local network. The README has a Mac section on building, installing an unsigned app and the permissions macOS asks for.
 
+## 1.5.1 – 2026-12-01
+
+- **Cyberpunk and anime themes.** Eight new themes with key packs of the same names: *Cyberpunk* (a red console on black with cut corners, scan lines and tall katakana), *HUD* (white on black like a technical poster), *CRT* (a green tube screen), *Mecha* (a cockpit with warning stripes), *Sakura* (cherry blossom with falling petals), *Manga* (a comic page with ink outlines, screen tone and speed lines), *Twilight* (a town at dusk) and *City pop* (a striped sun over a grid).
+- **Effects.** A new tab in the editor: a scene behind the widgets, an effect over the screen (scan lines, old screen, screen tone, grain), cut corners or corner brackets on cards, comic outlines, glowing text and console-style widget headings. Animation can be turned off for a slow phone.
+- **Keys:** five new ornaments (petals, screen tone, speed lines, warning band, circuits), two frames (comic outline, corner brackets) and two shapes (pill, cut corners). **Match the buttons to the theme** dresses every panel of buttons in the theme's pack with one click.
+- **The computer app looks different:** navigation with icons on the left (it shrinks to icons in a narrow window), the pages as tabs above the phone, a theme gallery sorted into groups where every tile is the theme in small, switches and filled sliders, widgets added from tiles. The window is dark from the first frame and the editor asks for the settings once instead of twice.
+- Fixed: picking another theme after touching the wallpaper settings kept the previous theme's gradient, so the new theme never showed its own background. A page with its own theme no longer inherits the flat or the lifted card look of the theme around it.
+
 ## 1.5.0 – 2026-11-30
 
 The first stable release since 1.2.1; it includes everything from the 1.4 betas.

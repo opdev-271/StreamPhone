@@ -45,6 +45,20 @@
     <path d="M84 92 C70 82 70 72 77 70 C81 69 84 72 84 74 C84 72 87 69 91 70 C98 72 98 82 84 92 Z" />
     <path class="back" d="M14 24 C6 18 6 12 10 11 C12 10.5 14 12 14 13.5 C14 12 16 10.5 18 11 C22 12 22 18 14 24 Z" />
   </svg>
+{:else if kind === 'petals'}
+  <svg class="orn" viewBox="0 0 100 100" aria-hidden="true">
+    <!-- One petal, pointed at the stem and notched at the tip, turned five ways. -->
+    <path transform="translate(16 15) rotate(-28) scale(1.15)" d="M0 10 C-9 3 -8 -8 -2 -10 L0 -7 L2 -10 C8 -8 9 3 0 10 Z" />
+    <path transform="translate(85 84) rotate(140) scale(1.3)" d="M0 10 C-9 3 -8 -8 -2 -10 L0 -7 L2 -10 C8 -8 9 3 0 10 Z" />
+    <path class="back" transform="translate(84 15) rotate(62) scale(0.8)" d="M0 10 C-9 3 -8 -8 -2 -10 L0 -7 L2 -10 C8 -8 9 3 0 10 Z" />
+    <path class="back" transform="translate(15 86) rotate(-110) scale(0.85)" d="M0 10 C-9 3 -8 -8 -2 -10 L0 -7 L2 -10 C8 -8 9 3 0 10 Z" />
+    <path class="back" transform="translate(92 50) rotate(15) scale(0.5)" d="M0 10 C-9 3 -8 -8 -2 -10 L0 -7 L2 -10 C8 -8 9 3 0 10 Z" />
+  </svg>
+{:else if kind === 'circuit'}
+  <svg class="orn line" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M0 18 H22 L30 26 H48 M100 82 H76 L68 74 H52 M14 100 V84 L22 76 M86 0 V14 L78 22" />
+    <circle cx="50" cy="26" r="2.2" /><circle cx="50" cy="74" r="2.2" /><circle cx="23" cy="75" r="2.2" /><circle cx="77" cy="23" r="2.2" />
+  </svg>
 {:else if kind !== 'none'}
   <span class="orn pattern {kind}" aria-hidden="true"></span>
 {/if}
@@ -87,5 +101,33 @@
   .dots {
     background-image: radial-gradient(var(--o) 18%, transparent 20%);
     background-size: 2.6vmin 2.6vmin;
+  }
+  /* Screen tone: dots that fade out towards the top left. */
+  .halftone {
+    background-image: radial-gradient(var(--o) 34%, transparent 37%);
+    background-size: 1.5vmin 1.5vmin;
+    -webkit-mask-image: linear-gradient(135deg, transparent 30%, #000 100%);
+    mask-image: linear-gradient(135deg, transparent 30%, #000 100%);
+  }
+  /* Lines racing towards the middle; the middle stays clear for the icon. */
+  .speedlines {
+    background-image: repeating-conic-gradient(from 3deg at 50% 50%, transparent 0deg 7deg, var(--o) 7deg 9deg);
+    -webkit-mask-image: radial-gradient(circle, transparent 42%, #000 78%);
+    mask-image: radial-gradient(circle, transparent 42%, #000 78%);
+  }
+  /* A warning band along the bottom edge. */
+  .hazard {
+    top: auto;
+    height: 14%;
+    background-image: repeating-linear-gradient(135deg, var(--o) 0 1.1vmin, transparent 1.1vmin 2.2vmin);
+  }
+  .line {
+    fill: none;
+    stroke: var(--ornament, rgba(255, 255, 255, 0.32));
+    stroke-width: 1.6;
+  }
+  .line circle {
+    fill: var(--ornament, rgba(255, 255, 255, 0.32));
+    stroke: none;
   }
 </style>

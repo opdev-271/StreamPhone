@@ -6,27 +6,28 @@ An old Android phone as a touch panel for your computer. It connects with a USB 
 
 > **Windows 11 with Smart App Control on may refuse to run StreamPhone.** The program is not code-signed yet, and Smart App Control decides about every unsigned file on its own: on the same computer one version ran and the next one was blocked. If Windows says *"Smart App Control blocked an app that may be unsafe"*, see [Smart App Control](#smart-app-control) for what you can do. Signed releases are planned. Windows 10, and Windows 11 with Smart App Control off (the usual case), are not affected.
 
-![The home page on the phone](docs/141-home-en.png)
+![The home page in the night sky look](docs/150-home-en.png)
 
 What it does:
 
-- **Buttons** like a stream deck: open programs, press key combinations, control music and volume, lock the PC. Four looks, your own icons, text keys.
+- **Buttons** like a stream deck: open programs, press key combinations, control music and volume, lock the PC. 26 ready-made key packs from pastel to neon, cyberpunk and manga, ornaments, frames and shapes, about 300 icons and 70 app logos, your own icons, text keys, up to 12 columns.
 - **Overview**: clock, media player with album art, system load, processes you can end, calendar.
 - **Work**: focus timer and to-do list.
 - **AI tools**: sessions of Claude Code, Codex and others, answering a permission request from the phone, local models in LM Studio and Ollama.
-- **Discord**: who is online on your servers, what they play and which voice channel they are in.
-- **Look**: ten themes, wallpapers, see-through cards, your own font, night mode.
-- **Editor** on the PC: drag-and-drop layout with a live preview of the phone.
+- **Discord**: which of your friends are online, what they play and which voice channel they are in, through a bot of your own or a server's widget.
+- **Look**: 30 themes (cyberpunk, anime, cozy…) with scenes and screen effects, wallpapers, see-through cards, your own font, night mode.
+- **Editor** on the PC: drag-and-drop layout with a live preview of the phone, and a gallery of ready-made pages.
+- **Updates**: both apps look for a new version on GitHub; on Windows the editor installs it with one click.
 - **Languages**: English, Czech, Slovak, German, Polish, Spanish and French.
 
 | | |
 |---|---|
-| ![A ready-made page: video editing for Premiere Pro](docs/141-premiere-en.png) | ![A ready-made page: streaming](docs/141-stream-en.png) |
-| A ready-made page: video editing for Premiere Pro | A ready-made page: streaming |
-| ![The cyber look, one of the three security themes](docs/141-cyber-en.png) | ![The editor on the PC with the gallery of ready-made pages](docs/141-gallery-en.png) |
-| The cyber look, one of the three security themes | The editor on the PC with the gallery of ready-made pages |
+| ![A page of keys with the cotton candy pack and app logos](docs/150-pastel-en.png) | ![The same keys with the neon pack](docs/150-neon-en.png) |
+| A page of keys with the cotton candy pack and app logos | The same keys with the neon pack |
+| ![A ready-made page: streaming](docs/150-stream-en.png) | ![The editor on the PC: picking a key pack, with a live preview of the phone](docs/150-keys-editor-en.png) |
+| A ready-made page: streaming | The editor on the PC: picking a key pack, with a live preview of the phone |
 
-![A Claude Code session asking for permission](docs/141-ai-en.png)
+![A Claude Code session asking for permission](docs/150-ai-en.png)
 
 | Computer | Phone | Cable | Wi-Fi |
 |---|---|---|---|
@@ -90,6 +91,8 @@ Smart App Control is a Windows 11 feature that only lets through apps that are s
 - **It can hit the update too.** Even when one version runs, the next one may be blocked. If **Update** in the editor fails, or Windows blocks the new installer, keep using the version you have and see the release page.
 - **What we know:** on the one computer where this was tried with Smart App Control on, 1.4.1 and 1.4.2 ran. Of the 1.5.0 builds, one had its command-line agent blocked and its installer let through; the next build of the same version had it the other way round, the app and the installer blocked. So nobody can promise that a given unsigned version runs until the releases are code-signed.
 - **Building from source** on such a computer does not work: Smart App Control blocks the helper programs the Rust compiler creates. The releases are therefore built by GitHub Actions (`.github/workflows/build.yml`).
+
+**More problems and their fixes**, and a report form to fill in when nothing helps: [TROUBLESHOOTING.md](TROUBLESHOOTING.md) (in all seven languages) and `StreamPhone-problem-report.xlsx`.
 
 ### The Windows app
 
@@ -433,11 +436,12 @@ Your own pictures and fonts go into `%APPDATA%\StreamPhone\assets` (created auto
   "background": { "image": "wall.jpg", "fit": "cover", "dim": 0.25, "blur": 0 },
   "card": { "opacity": 0.45, "blur": 2.5, "radius": 3.4, "border": true },
   "font": { "family": "Georgia", "file": "MyFont.ttf" },
-  "gap": 2
+  "gap": 2,
+  "fx": { "scene": "sakura", "overlay": "none", "corners": "plain", "glow": 0, "labels": "plain", "ink": false, "motion": true }
 }
 ```
 
-Built-in themes: `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (light), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (the three security looks: square panels, a monospaced face, a grid behind them), `glass`.
+Built-in themes: `cyberpunk` (a red console on black), `hud` (white on black, like a technical poster), `crt` (a green tube screen), `mecha` (a cockpit with warning stripes), `sakura` (cherry blossom, light), `manga` (a comic page, light), `twilight` (a town at dusk), `citypop` (a striped sun over a grid), `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (light), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (the three security looks: square panels, a monospaced face, a grid behind them), `glass`.
 
 | Part | Items |
 |---|---|
@@ -446,6 +450,7 @@ Built-in themes: `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, 
 | `card` | `opacity` 0–1, `blur` (frosted glass under the card), `radius` (0 = square), `border`, `depth` (sheen and shadow) |
 | `font` | `family` (a font on the phone), `file` (a `.ttf`, `.otf`, `.woff` or `.woff2` file) |
 | `gap` | the space between widgets |
+| `fx` | what gives a theme its character. `scene`: a drawing behind the widgets (`kanji`, `hud`, `tube`, `hazard`, `retrowave`, `sakura`, `speedlines`, `twilight`, `none`); it shows in the gaps and through see-through cards, and a wallpaper of your own replaces it. `overlay`: drawn over the screen (`scanlines`, `crt`, `halftone`, `grain`, `none`). `corners`: `plain`, `cut`, `brackets`. `ink`: thick outlines with a hard shadow. `glow` 0–1: glowing text. `labels`: how widget headings are written (`plain`, `slashes`, `brackets`, `dashes`, `prompt`). `motion`: `false` stops falling petals and the like, for a slow phone. |
 
 Save your own named themes under `themes` and use them by name:
 
@@ -475,11 +480,12 @@ Deck (`config`):
 
 | Option | Meaning |
 |---|---|
-| `pack` | a ready-made style with its own palette: `cotton`, `lavender`, `sage`, `ocean`, `peach`, `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Two-tone packs alternate a light and a dark key like a checkerboard. |
+| `pack` | a ready-made style with its own palette: `cyberpunk`, `hud`, `crt`, `mecha`, `sakura`, `manga`, `twilight`, `citypop`, `cotton`, `lavender`, `sage`, `ocean`, `peach`, `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Two-tone packs alternate a light and a dark key like a checkerboard. |
+| `packColors` | `true`: the pack's colours win over the colours set on single keys (the editor's **Match the buttons to the theme** sets it) |
 | `look` | `icon`, `glyph`, `tinted`, `filled` (see the button table) |
-| `skin` | an ornament drawn into each key: `clouds`, `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `grid`, `scanlines`, `stripes`, `dots` |
-| `frame` | `bevel` (a glossy rim), `outline`, `glow` (neon), `inset`, `double` |
-| `shape` | `rounded`, `squircle`, `circle`, `square` |
+| `skin` | an ornament drawn into each key: `clouds`, `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `petals`, `grid`, `scanlines`, `stripes`, `dots`, `halftone`, `speedlines`, `hazard`, `circuit` |
+| `frame` | `bevel` (a glossy rim), `outline`, `glow` (neon), `inset`, `double`, `ink` (a comic outline), `brackets` (marks in the corners) |
+| `shape` | `rounded`, `squircle`, `circle`, `pill`, `square`, `cut` (two corners cut off) |
 | `stroke` | line width of the icons, e.g. `1.4` (thin) to `2.8` (bold) |
 | `iconScale` | icon size in per cent of the automatic one; `iconSize` sets it in `vmin` |
 | `cols`, `rows` | the key grid, up to 12 columns; `rows` keeps the keys the same size however many there are |

@@ -6,26 +6,28 @@ Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kab
 
 > **Windows 11 se zapnutým Smart App Control (Inteligentní řízení aplikací) může StreamPhone odmítnout spustit.** Program zatím není digitálně podepsaný a Smart App Control rozhoduje o každém nepodepsaném souboru zvlášť: na stejném počítači jedna verze běžela a další byla zablokovaná. Když Windows napíše *„Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“*, podívej se do části [Smart App Control](#smart-app-control), co se dá dělat. Podepsaná vydání plánujeme. Windows 10 a Windows 11 s vypnutým Smart App Control (což je běžné) se to netýká.
 
-![Domovská stránka na telefonu](docs/141-home-cs.png)
+![Domovská stránka ve vzhledu noční obloha](docs/150-home-cs.png)
 
 Co umí:
 
-- **Tlačítka** jako na stream decku: spouštění programů, klávesové zkratky, ovládání hudby a hlasitosti, zamknutí PC. Čtyři vzhledy, vlastní ikony, textové klávesy.
+- **Tlačítka** jako na stream decku: spouštění programů, klávesové zkratky, ovládání hudby a hlasitosti, zamknutí PC. 26 hotových sad tlačítek od pastelových po neonové, cyberpunk a mangu, ozdoby, rámečky a tvary, asi 300 ikon a 70 log aplikací, vlastní ikony, textové klávesy, až 12 sloupců.
 - **Přehled**: hodiny, přehrávač s obalem alba, vytížení počítače, procesy s možností ukončení, kalendář.
 - **Práce**: časovač soustředění a seznam úkolů.
 - **AI nástroje**: relace Claude Code, Codexu a dalších, odpověď na žádost o povolení z telefonu, lokální modely v LM Studiu a Ollamě.
-- **Discord**: kdo je online na tvých serverech, co hraje a v jakém hlasovém kanálu sedí.
-- **Vzhled**: deset motivů, tapety, průhledné karty, vlastní písmo, noční režim.
-- **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu.
+- **Discord**: kdo z tvých přátel je online, co hraje a v jakém hlasovém kanálu sedí, přes vlastního bota nebo widget serveru.
+- **Vzhled**: 30 motivů (cyberpunk, anime, útulné…) se scénami a efekty obrazu, tapety, průhledné karty, vlastní písmo, noční režim.
+- **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu a galerie hotových stránek.
+- **Aktualizace**: obě aplikace samy hledají novou verzi na GitHubu; ve Windows ji editor nainstaluje jedním kliknutím.
+- **Jazyky**: angličtina, čeština, slovenština, němčina, polština, španělština a francouzština.
 
 | | |
 |---|---|
-| ![Hotová stránka: střih videa pro Premiere Pro](docs/141-premiere-cs.png) | ![Hotová stránka: stream](docs/141-stream-cs.png) |
-| Hotová stránka: střih videa pro Premiere Pro | Hotová stránka: stream |
-| ![Vzhled cyber, jeden ze tří kyberbezpečnostních motivů](docs/141-cyber-cs.png) | ![Editor na PC s galerií hotových stránek](docs/141-gallery-cs.png) |
-| Vzhled cyber, jeden ze tří kyberbezpečnostních motivů | Editor na PC s galerií hotových stránek |
+| ![Stránka tlačítek se sadou cukrová vata a logy aplikací](docs/150-pastel-cs.png) | ![Stejná tlačítka se sadou neon](docs/150-neon-cs.png) |
+| Stránka tlačítek se sadou cukrová vata a logy aplikací | Stejná tlačítka se sadou neon |
+| ![Hotová stránka: stream](docs/150-stream-cs.png) | ![Editor na PC: výběr sady tlačítek s živým náhledem telefonu](docs/150-keys-editor-cs.png) |
+| Hotová stránka: stream | Editor na PC: výběr sady tlačítek s živým náhledem telefonu |
 
-![Relace Claude Code se žádostí o povolení](docs/141-ai-cs.png)
+![Relace Claude Code se žádostí o povolení](docs/150-ai-cs.png)
 
 | Počítač | Telefon | Kabelem | Přes Wi-Fi |
 |---|---|---|---|
@@ -89,6 +91,8 @@ Smart App Control (česky Inteligentní řízení aplikací) je funkce Windows 1
 - **Může zasáhnout i aktualizaci.** I když jedna verze běží, další může být zablokovaná. Když **Aktualizovat** v editoru selže nebo Windows zablokuje nový instalátor, používej dál verzi, kterou máš, a podívej se na stránku vydání.
 - **Co víme:** na jediném počítači, kde se to se zapnutým Smart App Control zkoušelo, verze 1.4.1 a 1.4.2 běžely. U verze 1.5.0 měl jeden build zablokovaného agenta pro příkazovou řádku a instalátor prošel; další build téže verze to měl obráceně, zablokovanou aplikaci i instalátor. Nikdo tedy nemůže slíbit, že konkrétní nepodepsaná verze poběží, dokud vydání nebudou podepsaná.
 - **Sestavení ze zdrojů** na takovém počítači nefunguje: Smart App Control blokuje pomocné programy, které si překladač Rustu vytváří. Vydání proto sestavuje GitHub Actions (`.github/workflows/build.yml`).
+
+**Další problémy a jejich řešení** a formulář k vyplnění, když nic nepomůže: [TROUBLESHOOTING.cs.md](TROUBLESHOOTING.cs.md) (ve všech sedmi jazycích) a `StreamPhone-problem-report.xlsx`.
 
 ### Aplikace pro Windows
 
@@ -436,7 +440,7 @@ Vlastní obrázky a písma patří do složky `%APPDATA%\StreamPhone\assets` (vy
 }
 ```
 
-Vestavěné motivy: `midnight` (výchozí), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (světlý), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (tři bezpečnostní vzhledy: hranaté panely, neproporcionální písmo, mřížka v pozadí), `glass`.
+Vestavěné motivy: `cyberpunk` (červená konzole na černé), `hud` (bílá na černé jako technický plakát), `crt` (zelená stará obrazovka), `mecha` (kokpit s výstražnými pruhy), `sakura` (třešňové květy, světlý), `manga` (stránka komiksu, světlý), `twilight` (město za soumraku), `citypop` (pruhované slunce nad mřížkou), `midnight` (výchozí), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (světlý), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (tři bezpečnostní vzhledy: hranaté panely, neproporcionální písmo, mřížka v pozadí), `glass`.
 
 | Část | Položky |
 |---|---|
@@ -445,6 +449,7 @@ Vestavěné motivy: `midnight` (výchozí), `graphite`, `ocean`, `forest`, `suns
 | `card` | `opacity` 0–1 (průhlednost karet), `blur` (matné sklo pod kartou), `radius` (zaoblení, 0 = hranaté), `border`, `depth` (lesk a stín) |
 | `font` | `family` (písmo v telefonu), `file` (soubor `.ttf`, `.otf`, `.woff`, `.woff2`) |
 | `gap` | mezera mezi widgety |
+| `fx` | co dává motivu charakter. `scene`: kresba za widgety (`kanji`, `hud`, `tube`, `hazard`, `retrowave`, `sakura`, `speedlines`, `twilight`, `none`); je vidět v mezerách a přes průhledné karty, vlastní tapeta ji nahradí. `overlay`: efekt přes celý obraz (`scanlines`, `crt`, `halftone`, `grain`, `none`). `corners`: rohy karet (`plain`, `cut` zkosené, `brackets` rohové značky). `ink`: tlustý obrys s tvrdým stínem. `glow` 0–1: záře textu. `labels`: jak se píšou nadpisy widgetů (`plain`, `slashes`, `brackets`, `dashes`, `prompt`). `motion`: `false` zastaví padající lístky a podobně, pro pomalý telefon. |
 
 Vlastní pojmenované motivy si ulož do `themes` a používej je názvem:
 
@@ -474,11 +479,12 @@ Deck (`config`):
 
 | Volba | Význam |
 |---|---|
-| `pack` | hotová sada s vlastními barvami: `cotton` (cukrová vata), `lavender` (levandule), `sage` (šalvěj), `ocean`, `peach` (broskev), `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Dvoubarevné sady střídají světlé a tmavé tlačítko jako šachovnici. |
+| `pack` | hotová sada s vlastními barvami: `cyberpunk`, `hud`, `crt`, `mecha`, `sakura`, `manga`, `twilight` (soumrak), `citypop`, `cotton` (cukrová vata), `lavender` (levandule), `sage` (šalvěj), `ocean`, `peach` (broskev), `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Dvoubarevné sady střídají světlé a tmavé tlačítko jako šachovnici. |
+| `packColors` | `true`: barvy sady mají přednost před barvami nastavenými u jednotlivých tlačítek (nastaví ho tlačítko **Sladit tlačítka s motivem** v editoru) |
 | `look` | `icon`, `glyph`, `tinted`, `filled` (viz tabulka tlačítka) |
-| `skin` | ozdoba v každém tlačítku: `clouds` (mráčky), `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `grid`, `scanlines`, `stripes`, `dots` |
-| `frame` | `bevel` (lesklý rámeček), `outline`, `glow` (neon), `inset`, `double` |
-| `shape` | `rounded`, `squircle`, `circle`, `square` |
+| `skin` | ozdoba v každém tlačítku: `clouds` (mráčky), `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `petals` (okvětní lístky), `grid`, `scanlines`, `stripes`, `dots`, `halftone` (rastr), `speedlines`, `hazard` (výstražný pruh), `circuit` |
+| `frame` | `bevel` (lesklý rámeček), `outline`, `glow` (neon), `inset`, `double`, `ink` (komiksový obrys), `brackets` (rohové značky) |
+| `shape` | `rounded`, `squircle`, `circle`, `pill`, `square`, `cut` (dva zkosené rohy) |
 | `stroke` | tloušťka čar ikon, např. `1.4` (tenké) až `2.8` (tučné) |
 | `iconScale` | velikost ikon v procentech automatické; `iconSize` ji nastaví ve `vmin` |
 | `cols`, `rows` | mřížka tlačítek, až 12 sloupců; `rows` drží tlačítka stejně velká bez ohledu na jejich počet |
