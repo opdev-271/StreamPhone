@@ -10,7 +10,7 @@ An old Android phone as a touch panel for your computer. It connects with a USB 
 
 What it does:
 
-- **Buttons** like a stream deck: open programs, press key combinations, control music and volume, lock the PC. 18 ready-made key packs from pastel to neon, ornaments, frames and shapes, about 300 icons and 70 app logos, your own icons, text keys, up to 12 columns.
+- **Buttons** like a stream deck: open programs, press key combinations, control music and volume, lock the PC. 26 ready-made key packs from pastel to neon, cyberpunk and manga, ornaments, frames and shapes, about 300 icons and 70 app logos, your own icons, text keys, up to 12 columns.
 - **Overview**: clock, media player with album art, system load, processes you can end, calendar.
 - **Work**: focus timer and to-do list.
 - **AI tools**: sessions of Claude Code, Codex and others, answering a permission request from the phone, local models in LM Studio and Ollama.
