@@ -6,7 +6,7 @@ Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kab
 
 > **Windows 11 se zapnutým Smart App Control (Inteligentní řízení aplikací) může StreamPhone odmítnout spustit.** Program zatím není digitálně podepsaný a Smart App Control rozhoduje o každém nepodepsaném souboru zvlášť: na stejném počítači jedna verze běžela a další byla zablokovaná. Když Windows napíše *„Inteligentní řízení aplikací zablokovalo aplikaci, která může být nebezpečná“*, podívej se do části [Smart App Control](#smart-app-control), co se dá dělat. Podepsaná vydání plánujeme. Windows 10 a Windows 11 s vypnutým Smart App Control (což je běžné) se to netýká.
 
-![Domovská stránka ve vzhledu noční obloha](docs/150-home-cs.png)
+![Domovská stránka ve vzhledu Cyberpunk: zkosené rohy, řádkování a katakana za panely](docs/151-home-cs.png)
 
 Co umí:
 
@@ -22,12 +22,12 @@ Co umí:
 
 | | |
 |---|---|
-| ![Stránka tlačítek se sadou cukrová vata a logy aplikací](docs/150-pastel-cs.png) | ![Stejná tlačítka se sadou neon](docs/150-neon-cs.png) |
-| Stránka tlačítek se sadou cukrová vata a logy aplikací | Stejná tlačítka se sadou neon |
-| ![Hotová stránka: stream](docs/150-stream-cs.png) | ![Editor na PC: výběr sady tlačítek s živým náhledem telefonu](docs/150-keys-editor-cs.png) |
-| Hotová stránka: stream | Editor na PC: výběr sady tlačítek s živým náhledem telefonu |
+| ![Stránka tlačítek ve vzhledu Sakura s padajícími okvětními lístky](docs/151-sakura-cs.png) | ![Stejná tlačítka ve vzhledu Manga: tušové obrysy, rastr a čáry rychlosti](docs/151-manga-cs.png) |
+| Stránka tlačítek ve vzhledu Sakura s padajícími okvětními lístky | Stejná tlačítka ve vzhledu Manga: tušové obrysy, rastr a čáry rychlosti |
+| ![Hotová stránka: stream, ve vzhledu City pop](docs/151-stream-cs.png) | ![Editor na PC: navigace vlevo, galerie motivů ve skupinách a živý náhled telefonu](docs/151-theme-editor-cs.png) |
+| Hotová stránka: stream, ve vzhledu City pop | Editor na PC: navigace vlevo, galerie motivů ve skupinách a živý náhled telefonu |
 
-![Relace Claude Code se žádostí o povolení](docs/150-ai-cs.png)
+![Relace Claude Code se žádostí o povolení ve vzhledu CRT](docs/151-ai-cs.png)
 
 | Počítač | Telefon | Kabelem | Přes Wi-Fi |
 |---|---|---|---|

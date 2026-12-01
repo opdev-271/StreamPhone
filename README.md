@@ -6,7 +6,7 @@ An old Android phone as a touch panel for your computer. It connects with a USB 
 
 > **Windows 11 with Smart App Control on may refuse to run StreamPhone.** The program is not code-signed yet, and Smart App Control decides about every unsigned file on its own: on the same computer one version ran and the next one was blocked. If Windows says *"Smart App Control blocked an app that may be unsafe"*, see [Smart App Control](#smart-app-control) for what you can do. Signed releases are planned. Windows 10, and Windows 11 with Smart App Control off (the usual case), are not affected.
 
-![The home page in the night sky look](docs/150-home-en.png)
+![The home page in the Cyberpunk look: cut corners, scan lines and katakana behind the panels](docs/151-home-en.png)
 
 What it does:
 
@@ -22,12 +22,12 @@ What it does:
 
 | | |
 |---|---|
-| ![A page of keys with the cotton candy pack and app logos](docs/150-pastel-en.png) | ![The same keys with the neon pack](docs/150-neon-en.png) |
-| A page of keys with the cotton candy pack and app logos | The same keys with the neon pack |
-| ![A ready-made page: streaming](docs/150-stream-en.png) | ![The editor on the PC: picking a key pack, with a live preview of the phone](docs/150-keys-editor-en.png) |
-| A ready-made page: streaming | The editor on the PC: picking a key pack, with a live preview of the phone |
+| ![A page of keys in the Sakura look, with falling petals](docs/151-sakura-en.png) | ![The same keys in the Manga look: ink outlines, screen tone and speed lines](docs/151-manga-en.png) |
+| A page of keys in the Sakura look, with falling petals | The same keys in the Manga look: ink outlines, screen tone and speed lines |
+| ![A ready-made page: streaming, in the City pop look](docs/151-stream-en.png) | ![The editor on the PC: navigation on the left, the theme gallery in groups and a live preview of the phone](docs/151-theme-editor-en.png) |
+| A ready-made page: streaming, in the City pop look | The editor on the PC: navigation on the left, the theme gallery in groups and a live preview of the phone |
 
-![A Claude Code session asking for permission](docs/150-ai-en.png)
+![A Claude Code session asking for permission, in the CRT look](docs/151-ai-en.png)
 
 | Computer | Phone | Cable | Wi-Fi |
 |---|---|---|---|
