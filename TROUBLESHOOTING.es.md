@@ -105,4 +105,6 @@ Detalles del cierre en el teléfono: (si la app se cerró sola)
 
 ## Dónde enviarlo
 
-Abre una nueva incidencia (issue) en GitHub: https://github.com/opdev-271/StreamPhone/issues (adjunta las capturas y la hoja rellenada).
+Con el formulario al final de la página de StreamPhone: https://opdev.pages.dev/p/streamphone. Pega el informe en el mensaje (o adjunta la hoja rellenada) y añade las capturas; una captura también se puede pegar directamente en el mensaje.
+
+O abre una nueva incidencia (issue) en GitHub: https://github.com/opdev-271/StreamPhone/issues (adjunta las capturas y la hoja rellenada).

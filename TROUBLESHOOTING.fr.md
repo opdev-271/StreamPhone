@@ -105,4 +105,6 @@ Détails de la fermeture sur le téléphone: (si l’application s’est fermée
 
 ## Où l’envoyer
 
-Ouvrez un nouveau ticket (issue) sur GitHub : https://github.com/opdev-271/StreamPhone/issues (joignez les captures et la feuille remplie).
+Avec le formulaire en bas de la page StreamPhone : https://opdev.pages.dev/p/streamphone. Collez le rapport dans le message (ou joignez la feuille remplie) et ajoutez les captures ; une capture peut aussi être collée directement dans le message.
+
+Ou ouvrez un nouveau ticket (issue) sur GitHub : https://github.com/opdev-271/StreamPhone/issues (joignez les captures et la feuille remplie).

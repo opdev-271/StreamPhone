@@ -105,4 +105,6 @@ Crash details from the phone: (if the app closed by itself)
 
 ## Where to send it
 
-Open a new issue on GitHub: https://github.com/opdev-271/StreamPhone/issues (attach the screenshots and the filled-in sheet).
+Through the form at the bottom of the StreamPhone page: https://opdev.pages.dev/p/streamphone. Paste the report into the message (or attach the filled-in sheet) and add the screenshots; a screenshot can also be pasted straight into the message.
+
+Or open a new issue on GitHub: https://github.com/opdev-271/StreamPhone/issues (attach the screenshots and the filled-in sheet).

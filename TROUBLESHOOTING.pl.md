@@ -105,4 +105,6 @@ Szczegóły awarii z telefonu: (jeśli aplikacja sama się zamknęła)
 
 ## Gdzie to wysłać
 
-Załóż nowe zgłoszenie (issue) na GitHubie: https://github.com/opdev-271/StreamPhone/issues (dołącz zrzuty ekranu i wypełniony arkusz).
+Przez formularz na dole strony StreamPhone: https://opdev.pages.dev/p/streamphone. Wklej zgłoszenie do wiadomości (albo dołącz wypełniony arkusz) i dodaj zrzuty ekranu; zrzut można też wkleić prosto do wiadomości.
+
+Albo załóż nowe zgłoszenie (issue) na GitHubie: https://github.com/opdev-271/StreamPhone/issues (dołącz zrzuty ekranu i wypełniony arkusz).

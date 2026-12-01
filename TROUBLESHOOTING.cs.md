@@ -105,4 +105,6 @@ Podrobnosti o pádu z telefonu: (když se aplikace sama zavřela)
 
 ## Kam to poslat
 
-Založ nový požadavek (issue) na GitHubu: https://github.com/opdev-271/StreamPhone/issues (přilož snímky obrazovky a vyplněný list).
+Formulářem dole na stránce StreamPhone: https://opdev.pages.dev/p/streamphone. Vlož hlášení do zprávy (nebo přilož vyplněný list) a přidej snímky obrazovky; snímek jde vložit i rovnou do zprávy.
+
+Nebo založ nový požadavek (issue) na GitHubu: https://github.com/opdev-271/StreamPhone/issues (přilož snímky obrazovky a vyplněný list).

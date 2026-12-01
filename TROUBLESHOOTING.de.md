@@ -105,4 +105,6 @@ Absturzdetails vom Telefon: (wenn sich die App von selbst geschlossen hat)
 
 ## Wohin damit
 
-Eröffne ein neues Issue auf GitHub: https://github.com/opdev-271/StreamPhone/issues (häng die Screenshots und das ausgefüllte Blatt an).
+Über das Formular unten auf der StreamPhone-Seite: https://opdev.pages.dev/p/streamphone. Füg den Bericht in die Nachricht ein (oder häng das ausgefüllte Blatt an) und füg die Screenshots hinzu; ein Screenshot lässt sich auch direkt in die Nachricht einfügen.
+
+Oder eröffne ein neues Issue auf GitHub: https://github.com/opdev-271/StreamPhone/issues (häng die Screenshots und das ausgefüllte Blatt an).
