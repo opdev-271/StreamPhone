@@ -72,10 +72,12 @@ button {
 }
 
 .card {
-  background: var(--sheen), var(--card);
-  border: 1px solid var(--line);
+  background: var(--edges, none), var(--sheen), var(--card);
+  border: var(--line-w, 1px) solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
+  -webkit-clip-path: var(--card-clip, none);
+  clip-path: var(--card-clip, none);
   padding: 3.2vmin 3.6vmin;
   min-width: 0;
   min-height: 0;
@@ -90,6 +92,13 @@ button {
   color: var(--mute);
   letter-spacing: 0.07em;
   text-transform: uppercase;
+}
+/* Console themes write headings as "-- NAME --" or "// NAME". */
+.label::before {
+  content: var(--label-pre, '');
+}
+.label::after {
+  content: var(--label-post, '');
 }
 
 .dim {

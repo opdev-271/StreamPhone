@@ -32,6 +32,8 @@ fn open_window(app: &AppHandle, label: &str, url: WebviewUrl, visible: bool) {
         .title("StreamPhone")
         .inner_size(1360.0, 840.0)
         .min_inner_size(1000.0, 640.0)
+        // The editor's own background, so the window is not white while it loads.
+        .background_color(tauri::window::Color(11, 11, 14, 255))
         .visible(visible)
         .build();
     if let Err(err) = built {

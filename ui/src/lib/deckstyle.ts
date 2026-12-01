@@ -5,14 +5,31 @@
 
 import type { KeyLook } from './types';
 
-export type Skin = 'none' | 'clouds' | 'waves' | 'hills' | 'sparkles' | 'bubbles' | 'stars' | 'grid' | 'scanlines' | 'stripes' | 'dots' | 'hearts';
-export type Frame = 'none' | 'bevel' | 'outline' | 'glow' | 'inset' | 'double';
-export type Shape = 'rounded' | 'squircle' | 'circle' | 'square';
+export type Skin =
+  | 'none'
+  | 'clouds'
+  | 'waves'
+  | 'hills'
+  | 'sparkles'
+  | 'bubbles'
+  | 'stars'
+  | 'grid'
+  | 'scanlines'
+  | 'stripes'
+  | 'dots'
+  | 'hearts'
+  | 'petals'
+  | 'halftone'
+  | 'speedlines'
+  | 'hazard'
+  | 'circuit';
+export type Frame = 'none' | 'bevel' | 'outline' | 'glow' | 'inset' | 'double' | 'ink' | 'brackets';
+export type Shape = 'rounded' | 'squircle' | 'circle' | 'square' | 'cut' | 'pill';
 export type Gap = 'tight' | 'normal' | 'loose';
 
-export const skins: Skin[] = ['none', 'clouds', 'waves', 'hills', 'sparkles', 'bubbles', 'stars', 'hearts', 'grid', 'scanlines', 'stripes', 'dots'];
-export const frames: Frame[] = ['none', 'bevel', 'outline', 'glow', 'inset', 'double'];
-export const shapes: Shape[] = ['rounded', 'squircle', 'circle', 'square'];
+export const skins: Skin[] = ['none', 'clouds', 'waves', 'hills', 'sparkles', 'bubbles', 'stars', 'hearts', 'petals', 'grid', 'scanlines', 'stripes', 'dots', 'halftone', 'speedlines', 'hazard', 'circuit'];
+export const frames: Frame[] = ['none', 'bevel', 'outline', 'glow', 'inset', 'double', 'ink', 'brackets'];
+export const shapes: Shape[] = ['rounded', 'squircle', 'circle', 'pill', 'square', 'cut'];
 export const gaps: Gap[] = ['tight', 'normal', 'loose'];
 export const gapScale: Record<Gap, number> = { tight: 0.35, normal: 1, loose: 1.8 };
 
@@ -44,6 +61,16 @@ export interface KeyPack {
  * checkerboard; the dark ones lean on glow and outlines.
  */
 export const packs: Record<string, KeyPack> = {
+  // A red console, a white type sheet, a green tube screen, a cockpit.
+  cyberpunk: { look: 'glyph', colors: ['#ff1f3d'], skin: 'scanlines', frame: 'outline', shape: 'cut', stroke: 1.8, key: '#0c0204', ornament: 'rgba(255,31,61,0.14)' },
+  hud: { look: 'glyph', colors: ['#ffffff'], skin: 'hazard', frame: 'brackets', shape: 'square', stroke: 1.6, key: '#050505', ornament: 'rgba(255,255,255,0.85)' },
+  crt: { look: 'filled', colors: [['#7dff4f', '#031003'], ['#0b260a', '#7dff4f']], skin: 'scanlines', frame: 'none', shape: 'square', stroke: 2.2, ornament: 'rgba(0,0,0,0.2)' },
+  mecha: { look: 'tinted', colors: ['#9bff3c', '#ff8a1f', '#b06bff'], skin: 'hazard', frame: 'outline', shape: 'cut', stroke: 2, ornament: 'rgba(255,255,255,0.16)' },
+  // Anime: cherry blossom, a comic page, the evening sky, city pop.
+  sakura: { look: 'filled', colors: [['#ffd3e2', '#b23a6b'], ['#ffffff', '#e0578f']], skin: 'petals', frame: 'bevel', shape: 'squircle', stroke: 1.8, ornament: 'rgba(255,110,165,0.5)' },
+  manga: { look: 'filled', colors: [['#ffffff', '#111111'], ['#ffe14d', '#111111'], ['#ffffff', '#111111'], ['#e60012', '#ffffff']], skin: 'halftone', frame: 'ink', shape: 'rounded', stroke: 2.6, ornament: 'rgba(0,0,0,0.3)' },
+  twilight: { look: 'filled', colors: ['#5b3cc4', '#c9508f', '#ff8a5c', '#2b2a7a'], skin: 'stars', frame: 'bevel', shape: 'squircle', stroke: 1.8, ornament: 'rgba(255,255,255,0.75)' },
+  citypop: { look: 'filled', colors: ['#ff5fa2', '#35d0e6', '#ffd166', '#8a5cf6'], skin: 'speedlines', frame: 'ink', shape: 'pill', stroke: 2.4, ornament: 'rgba(255,255,255,0.3)' },
   cotton: { look: 'filled', colors: [['#f7c6dc', '#a83c76'], '#c14f8c'], skin: 'clouds', frame: 'bevel', shape: 'squircle', stroke: 1.8, ornament: 'rgba(255,255,255,0.6)' },
   lavender: { look: 'filled', colors: [['#d4c8f7', '#5845a8'], '#6a56c4'], skin: 'clouds', frame: 'bevel', shape: 'squircle', stroke: 1.8, ornament: 'rgba(255,255,255,0.6)' },
   sage: { look: 'filled', colors: [['#c9dcb3', '#45603a'], '#5a7a48'], skin: 'hills', frame: 'bevel', shape: 'squircle', stroke: 1.8, ornament: 'rgba(255,255,255,0.5)' },

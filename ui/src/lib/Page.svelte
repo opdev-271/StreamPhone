@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from './strings';
   import Backdrop from './Backdrop.svelte';
+  import Overlay from './Overlay.svelte';
   import { applyTheme, resolveTheme, themeVars, widgetVars, type Theme, type ThemeDef } from './theme';
   import type { PageDef } from './types';
   import { widgets } from './widgets';
@@ -27,7 +28,8 @@
 
 <section class="page" style="grid-template-columns:repeat({grid.cols},minmax(0,1fr));grid-template-rows:repeat({grid.rows},minmax(0,1fr));{own ? themeVars(look) : ''}">
   {#if own}
-    <Backdrop background={look.background} />
+    <Backdrop background={look.background} scene={look.fx.scene} motion={look.fx.motion && active} />
+    <Overlay kind={look.fx.overlay} motion={look.fx.motion && active} />
   {/if}
   {#if active}
     {#each page.widgets as w (w.id)}
@@ -60,6 +62,7 @@
     padding-right: max(2.5vmin, env(safe-area-inset-right));
     color: var(--text);
     font-family: var(--font);
+    text-shadow: var(--glow, none);
   }
   .cell {
     position: relative;

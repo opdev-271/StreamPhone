@@ -46,6 +46,34 @@ export interface FontLook {
   file?: string;
 }
 
+export type Corners = 'plain' | 'cut' | 'brackets';
+export type Overlay = 'none' | 'scanlines' | 'crt' | 'halftone' | 'grain';
+export type Labels = 'plain' | 'slashes' | 'brackets' | 'dashes' | 'prompt';
+export type SceneKind = 'none' | 'kanji' | 'hud' | 'tube' | 'sakura' | 'speedlines' | 'twilight' | 'hazard' | 'retrowave';
+
+export const cornerKinds: Corners[] = ['plain', 'cut', 'brackets'];
+export const overlayKinds: Overlay[] = ['none', 'scanlines', 'crt', 'halftone', 'grain'];
+export const labelKinds: Labels[] = ['plain', 'slashes', 'brackets', 'dashes', 'prompt'];
+export const sceneKinds: SceneKind[] = ['none', 'kanji', 'hud', 'tube', 'hazard', 'retrowave', 'sakura', 'speedlines', 'twilight'];
+
+/** What gives a theme its character beyond colours: a console, a comic page, a tube screen. */
+export interface Fx {
+  /** Card corners: plain, chamfered, or marked with brackets. */
+  corners?: Corners;
+  /** Thick outlines with a hard shadow, like the panels of a comic. */
+  ink?: boolean;
+  /** 0–1: text glows like on a tube screen. */
+  glow?: number;
+  /** Drawn over the whole screen. */
+  overlay?: Overlay;
+  /** How the small headings of widgets are written. */
+  labels?: Labels;
+  /** A drawing behind the widgets. */
+  scene?: SceneKind;
+  /** Whether the scene moves (falling petals, a shooting star). */
+  motion?: boolean;
+}
+
 export interface ThemeDef {
   /** Built-in theme or one of the user's own (`themes` in config.json). */
   preset?: string;
@@ -55,6 +83,7 @@ export interface ThemeDef {
   font?: FontLook;
   /** Space between widgets. */
   gap?: number;
+  fx?: Fx;
 }
 
 /** A theme is given by name or spelled out. */
@@ -76,6 +105,7 @@ export interface Theme {
   card: Required<CardLook>;
   font: FontLook;
   gap: number;
+  fx: Required<Fx>;
 }
 
 const midnight: Theme = {
@@ -96,7 +126,11 @@ const midnight: Theme = {
   card: { opacity: 1, blur: 0, radius: 4.2, border: true, depth: true },
   font: {},
   gap: 2,
+  fx: { corners: 'plain', ink: false, glow: 0, overlay: 'none', labels: 'plain', scene: 'none', motion: true },
 };
+
+const MONO = "'Cascadia Mono', 'JetBrains Mono', 'Roboto Mono', Consolas, monospace";
+const NARROW = "Bahnschrift, 'DIN Alternate', 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', sans-serif";
 
 /** Built-in themes, as differences from `midnight`. */
 export const presets: Record<string, ThemeDef> = {
@@ -155,6 +189,65 @@ export const presets: Record<string, ThemeDef> = {
     card: { opacity: 0.8, blur: 1.2, radius: 1, depth: false },
     font: { family: "'Cascadia Mono', 'JetBrains Mono', 'Roboto Mono', Consolas, monospace" },
   },
+  // A red terminal on black: chamfered panels, scan lines, headings between
+  // dashes and tall katakana behind the glass.
+  cyberpunk: {
+    colors: { bg: '#040001', card: '#0c0204', cardHi: '#1d060a', line: '#ff1f3d', text: '#ff4d62', dim: '#cf2f43', mute: '#86202d', accent: '#ff1f3d', ok: '#00f0ff', warn: '#fcee0a', bad: '#ff4fd8' },
+    background: { fill: 'radial-gradient(ellipse at 50% 120%, #3a050c 0%, #040001 65%)' },
+    card: { opacity: 0.72, blur: 0, radius: 0.3, depth: false },
+    font: { family: MONO },
+    fx: { corners: 'cut', glow: 0.35, overlay: 'scanlines', labels: 'dashes', scene: 'kanji' },
+  },
+  // White on black, like the type sheet of a technical poster.
+  hud: {
+    colors: { bg: '#000000', card: '#050505', cardHi: '#161616', line: '#ffffff3d', text: '#ffffff', dim: '#b8b8b8', mute: '#737373', accent: '#ffffff', ok: '#c8ff00', warn: '#ffb000', bad: '#ff3b30' },
+    card: { opacity: 0.8, blur: 0, radius: 0, depth: false },
+    font: { family: NARROW },
+    fx: { corners: 'brackets', overlay: 'grain', labels: 'slashes', scene: 'hud' },
+  },
+  // A green tube screen showing a menu.
+  crt: {
+    colors: { bg: '#020a02', card: '#041204', cardHi: '#0b260a', line: '#7dff4f59', text: '#7dff4f', dim: '#52c436', mute: '#2f7d20', accent: '#7dff4f', ok: '#7dff4f', warn: '#e8ff5a', bad: '#ff6a4d' },
+    card: { opacity: 0.6, blur: 0, radius: 0.4, depth: false },
+    font: { family: MONO },
+    fx: { glow: 0.6, overlay: 'crt', labels: 'dashes', scene: 'tube' },
+  },
+  // A cockpit: violet armour, acid green read-outs and hazard stripes.
+  mecha: {
+    colors: { bg: '#0d0718', card: '#170d2b', cardHi: '#261542', line: '#9bff3c80', text: '#eaffd9', dim: '#b9a0dc', mute: '#77599f', accent: '#9bff3c', ok: '#9bff3c', warn: '#ff8a1f', bad: '#ff3b3b' },
+    background: { fill: 'radial-gradient(ellipse at 50% 0%, #3a1a66 0%, #0d0718 70%)' },
+    card: { opacity: 0.8, blur: 0, radius: 0.4, depth: false },
+    font: { family: NARROW },
+    fx: { corners: 'cut', labels: 'brackets', scene: 'hazard' },
+  },
+  // Anime looks. Cherry blossom: a pale spring sky with petals coming down.
+  sakura: {
+    colors: { bg: '#ffe9f1', card: '#ffffff', cardHi: '#ffdbe8', line: '#f3a9c466', text: '#5b2a3f', dim: '#96566f', mute: '#bd8ca1', accent: '#ff5c9a', ok: '#2fae82', warn: '#e8932a', bad: '#e5484d' },
+    background: { fill: 'linear-gradient(180deg, #ffc9dd 0%, #ffe6ee 50%, #dcebff 100%)' },
+    card: { opacity: 0.6, blur: 1.2, radius: 4.6 },
+    fx: { scene: 'sakura' },
+  },
+  // A comic page: paper, ink outlines, screen tone and speed lines.
+  manga: {
+    colors: { bg: '#f4f1ea', card: '#ffffff', cardHi: '#e7e3d9', line: '#111111', text: '#111111', dim: '#454545', mute: '#8a8a8a', accent: '#e60012', ok: '#16915a', warn: '#d98200', bad: '#e60012' },
+    card: { radius: 0.9, depth: false },
+    gap: 2.6,
+    fx: { ink: true, overlay: 'halftone', scene: 'speedlines' },
+  },
+  // The sky after sunset over a town, the way background paintings do it.
+  twilight: {
+    colors: { bg: '#0b0a2a', card: '#1a1446', cardHi: '#2a1f66', line: '#ffffff26', text: '#fff4fb', dim: '#d8c6f0', mute: '#9d8bcb', accent: '#ff8ec7', ok: '#7ff0d0', warn: '#ffd27a', bad: '#ff7a9a' },
+    background: { fill: 'linear-gradient(180deg, #120e3a 0%, #3b1f73 36%, #b0468f 66%, #ff9a6b 100%)' },
+    card: { opacity: 0.46, blur: 2, radius: 4.2 },
+    fx: { scene: 'twilight' },
+  },
+  // City pop: a striped sun over a glowing grid.
+  citypop: {
+    colors: { bg: '#12062b', card: '#1e0d45', cardHi: '#2e1563', line: '#ff5fd266', text: '#fff0ff', dim: '#d4b3f0', mute: '#9273c2', accent: '#ff5fd2', ok: '#35e0e6', warn: '#ffd166', bad: '#ff5f7a' },
+    background: { fill: 'linear-gradient(180deg, #12062b 0%, #3a1065 50%, #8a2380 62%, #12062b 62.2%, #12062b 100%)' },
+    card: { opacity: 0.55, blur: 1.6, radius: 2.2, depth: false },
+    fx: { glow: 0.3, scene: 'retrowave' },
+  },
   // Cozy pastel looks to go with the key packs of the same names. A few soft
   // dots in the wallpaper stand in for sparkles.
   cotton: {
@@ -210,6 +303,14 @@ export const presets: Record<string, ThemeDef> = {
 };
 
 export const presetNames = Object.keys(presets);
+
+/** The built-in themes sorted for a gallery. */
+export const presetGroups: [group: string, names: string[]][] = [
+  ['basic', ['midnight', 'graphite', 'mono', 'glass', 'paper', 'ocean', 'forest', 'sunset', 'rose', 'coffee', 'luxe']],
+  ['cyber', ['cyberpunk', 'hud', 'crt', 'mecha', 'terminal', 'neon', 'cyber', 'redteam', 'blueteam']],
+  ['anime', ['sakura', 'manga', 'twilight', 'citypop']],
+  ['cozy', ['cotton', 'lavender', 'sage', 'peach', 'nightsky', 'candy']],
+];
 
 /** Colours that can be written by name wherever a colour is expected. */
 export const palette: Record<string, string> = {
@@ -267,6 +368,7 @@ export function applyTheme(base: Theme, input: ThemeInput, own: Record<string, T
     card: { ...out.card, ...input.card },
     font: { ...out.font, ...input.font },
     gap: input.gap ?? out.gap,
+    fx: { ...out.fx, ...input.fx },
   };
 }
 
@@ -317,13 +419,68 @@ export function themeVars(theme: Theme): string {
     '--gap': `${theme.gap}vmin`,
     '--card-blur': card.blur > 0 && card.opacity < 1 ? `blur(${card.blur}vmin)` : 'none',
   };
-  if (!card.depth) {
-    vars['--sheen'] = 'none';
-    vars['--shadow'] = 'none';
-  }
+  // Always both, so a page with its own theme does not inherit the flat or
+  // the lifted look of the theme around it.
+  vars['--sheen'] = card.depth ? SHEEN : 'none';
+  vars['--shadow'] = card.depth ? SHADOW : 'none';
   const family = fontFamily(theme.font);
   if (family) vars['--font'] = family;
+  Object.assign(vars, fxVars(theme));
   return toStyle(vars);
+}
+
+// Soft light from above and a shadow below give the cards depth.
+const SHEEN = 'linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0) 55%)';
+const SHADOW = 'inset 0 1px 0 rgba(255,255,255,0.07), 0 1.2vmin 3.5vmin rgba(0,0,0,0.35)';
+
+const LABELS: Record<Labels, [before: string, after: string]> = {
+  plain: ['', ''],
+  slashes: ['// ', ''],
+  brackets: ['[ ', ' ]'],
+  dashes: ['-- ', ' --'],
+  prompt: ['> ', '_'],
+};
+
+/**
+ * The effects as CSS variables. Every one of them is always set, so a page
+ * with its own theme does not inherit the effects of the theme around it.
+ */
+function fxVars(theme: Theme): Record<string, string> {
+  const { fx, colors: c, card } = theme;
+  const vars: Record<string, string> = {};
+  const edge = card.border ? c.line : 'transparent';
+  if (fx.corners === 'cut') {
+    const cut = 'var(--cut)';
+    const stop = `calc(${cut} * 0.7071 + 1.5px)`;
+    vars['--cut'] = '2.6vmin';
+    vars['--card-clip'] = `polygon(${cut} 0, 100% 0, 100% calc(100% - ${cut}), calc(100% - ${cut}) 100%, 0 100%, 0 ${cut})`;
+    vars['--edges'] = `linear-gradient(135deg, ${edge} ${stop}, transparent ${stop}), linear-gradient(315deg, ${edge} ${stop}, transparent ${stop})`;
+  } else if (fx.corners === 'brackets') {
+    const paint = `linear-gradient(${c.accent}, ${c.accent})`;
+    const long = '2.8vmin';
+    const thick = '0.4vmin';
+    vars['--card-clip'] = 'none';
+    vars['--edges'] = ['left top', 'right top', 'left bottom', 'right bottom']
+      .flatMap((at) => [`${paint} ${at} / ${long} ${thick} no-repeat`, `${paint} ${at} / ${thick} ${long} no-repeat`])
+      .join(', ');
+  } else {
+    vars['--card-clip'] = 'none';
+    vars['--edges'] = 'none';
+  }
+  if (fx.ink) {
+    vars['--line-w'] = '0.5vmin';
+    vars['--sheen'] = 'none';
+    vars['--shadow'] = `0.9vmin 0.9vmin 0 ${edge}`;
+  } else {
+    vars['--line-w'] = '1px';
+  }
+  const glow = Math.min(1, Math.max(0, fx.glow));
+  vars['--glow'] = glow > 0 ? `0 0 ${(glow * 2.2).toFixed(2)}vmin` : 'none';
+  vars['--glow-f'] = glow > 0 ? `drop-shadow(0 0 ${(glow * 1.4).toFixed(2)}vmin currentColor)` : 'none';
+  const [before, after] = LABELS[fx.labels] ?? LABELS.plain;
+  vars['--label-pre'] = `'${before}'`;
+  vars['--label-post'] = `'${after}'`;
+  return vars;
 }
 
 /** One widget's overrides on top of the theme around it. */

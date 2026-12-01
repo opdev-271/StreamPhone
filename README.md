@@ -392,11 +392,12 @@ Your own pictures and fonts go into `%APPDATA%\StreamPhone\assets` (created auto
   "background": { "image": "wall.jpg", "fit": "cover", "dim": 0.25, "blur": 0 },
   "card": { "opacity": 0.45, "blur": 2.5, "radius": 3.4, "border": true },
   "font": { "family": "Georgia", "file": "MyFont.ttf" },
-  "gap": 2
+  "gap": 2,
+  "fx": { "scene": "sakura", "overlay": "none", "corners": "plain", "glow": 0, "labels": "plain", "ink": false, "motion": true }
 }
 ```
 
-Built-in themes: `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (light), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (the three security looks: square panels, a monospaced face, a grid behind them), `glass`.
+Built-in themes: `cyberpunk` (a red console on black), `hud` (white on black, like a technical poster), `crt` (a green tube screen), `mecha` (a cockpit with warning stripes), `sakura` (cherry blossom, light), `manga` (a comic page, light), `twilight` (a town at dusk), `citypop` (a striped sun over a grid), `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (light), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (the three security looks: square panels, a monospaced face, a grid behind them), `glass`.
 
 | Part | Items |
 |---|---|
@@ -405,6 +406,7 @@ Built-in themes: `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, 
 | `card` | `opacity` 0–1, `blur` (frosted glass under the card), `radius` (0 = square), `border`, `depth` (sheen and shadow) |
 | `font` | `family` (a font on the phone), `file` (a `.ttf`, `.otf`, `.woff` or `.woff2` file) |
 | `gap` | the space between widgets |
+| `fx` | what gives a theme its character. `scene`: a drawing behind the widgets (`kanji`, `hud`, `tube`, `hazard`, `retrowave`, `sakura`, `speedlines`, `twilight`, `none`); it shows in the gaps and through see-through cards, and a wallpaper of your own replaces it. `overlay`: drawn over the screen (`scanlines`, `crt`, `halftone`, `grain`, `none`). `corners`: `plain`, `cut`, `brackets`. `ink`: thick outlines with a hard shadow. `glow` 0–1: glowing text. `labels`: how widget headings are written (`plain`, `slashes`, `brackets`, `dashes`, `prompt`). `motion`: `false` stops falling petals and the like, for a slow phone. |
 
 Save your own named themes under `themes` and use them by name:
 
@@ -434,11 +436,12 @@ Deck (`config`):
 
 | Option | Meaning |
 |---|---|
-| `pack` | a ready-made style with its own palette: `cotton`, `lavender`, `sage`, `ocean`, `peach`, `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Two-tone packs alternate a light and a dark key like a checkerboard. |
+| `pack` | a ready-made style with its own palette: `cyberpunk`, `hud`, `crt`, `mecha`, `sakura`, `manga`, `twilight`, `citypop`, `cotton`, `lavender`, `sage`, `ocean`, `peach`, `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Two-tone packs alternate a light and a dark key like a checkerboard. |
+| `packColors` | `true`: the pack's colours win over the colours set on single keys (the editor's **Match the buttons to the theme** sets it) |
 | `look` | `icon`, `glyph`, `tinted`, `filled` (see the button table) |
-| `skin` | an ornament drawn into each key: `clouds`, `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `grid`, `scanlines`, `stripes`, `dots` |
-| `frame` | `bevel` (a glossy rim), `outline`, `glow` (neon), `inset`, `double` |
-| `shape` | `rounded`, `squircle`, `circle`, `square` |
+| `skin` | an ornament drawn into each key: `clouds`, `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `petals`, `grid`, `scanlines`, `stripes`, `dots`, `halftone`, `speedlines`, `hazard`, `circuit` |
+| `frame` | `bevel` (a glossy rim), `outline`, `glow` (neon), `inset`, `double`, `ink` (a comic outline), `brackets` (marks in the corners) |
+| `shape` | `rounded`, `squircle`, `circle`, `pill`, `square`, `cut` (two corners cut off) |
 | `stroke` | line width of the icons, e.g. `1.4` (thin) to `2.8` (bold) |
 | `iconScale` | icon size in per cent of the automatic one; `iconSize` sets it in `vmin` |
 | `cols`, `rows` | the key grid, up to 12 columns; `rows` keeps the keys the same size however many there are |

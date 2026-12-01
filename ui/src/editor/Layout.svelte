@@ -126,7 +126,7 @@
     justify-content: center;
     border: 2px solid rgba(255, 255, 255, 0.55);
     border-radius: 12px;
-    background: rgba(10, 132, 255, 0.16);
+    background: rgba(163, 148, 255, 0.16);
     color: #fff;
     font-weight: 700;
     cursor: grab;
@@ -138,8 +138,8 @@
     cursor: grabbing;
   }
   .box.on {
-    border-color: #0a84ff;
-    background: rgba(10, 132, 255, 0.34);
+    border-color: #a394ff;
+    background: rgba(163, 148, 255, 0.36);
     z-index: 2;
   }
   .box.clash {
@@ -161,6 +161,6 @@
     background: rgba(255, 255, 255, 0.75);
   }
   .box.on .grip {
-    background: #0a84ff;
+    background: #a394ff;
   }
 </style>
