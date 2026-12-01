@@ -15,7 +15,7 @@ Co umí:
 - **Práce**: časovač soustředění a seznam úkolů.
 - **AI nástroje**: relace Claude Code, Codexu a dalších, odpověď na žádost o povolení z telefonu, lokální modely v LM Studiu a Ollamě.
 - **Discord**: kdo z tvých přátel je online, co hraje a v jakém hlasovém kanálu sedí, přes vlastního bota nebo widget serveru.
-- **Vzhled**: 30 motivů (cyberpunk, anime, útulné…) se scénami a efekty obrazu, tapety, průhledné karty, vlastní písmo, noční režim.
+- **Vzhled**: 30 motivů (cyberpunk, anime, útulné…) se scénami a efekty obrazu, animované ikony, tapety, průhledné karty, vlastní písmo, noční režim.
 - **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu a galerie hotových stránek.
 - **Aktualizace**: obě aplikace samy hledají novou verzi na GitHubu; ve Windows ji editor nainstaluje jedním kliknutím.
 - **Jazyky**: angličtina, čeština, slovenština, němčina, polština, španělština a francouzština.
@@ -460,7 +460,7 @@ Vlastní pojmenované motivy si ulož do `themes` a používej je názvem:
 
 ### Stránka
 
-Stránka může mít vlastní motiv (`"theme": "paper"`, nahradí globální celý) a vlastní tapetu (`"background": "hory.jpg"` nebo objekt jako výše; `null` tapetu vypne). `"dots": false` v kořeni nastavení skryje tečky stránek.
+Stránka může mít vlastní motiv (`"theme": "paper"`, nahradí globální celý) a vlastní tapetu (`"background": "hory.jpg"` nebo objekt jako výše; `null` tapetu vypne). `"icons"` v kořeni nastavení řídí animované ikony na tlačítkách: `{ "animate": false }` je vypne, `{ "mode": "loop" }` je nechá hýbat se samy jedna po druhé (jinak se pohnou při stisknutí). `"dots": false` v kořeni nastavení skryje tečky stránek.
 
 ### Widget
 

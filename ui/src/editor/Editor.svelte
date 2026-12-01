@@ -5,6 +5,7 @@
   import { frames, gaps, packNames, packs, shapes, skins, splitSwatch, strokes, swatchAt } from '../lib/deckstyle';
   import { gridOf, grids, rescale } from '../lib/grid';
   import { untrack } from 'svelte';
+  import { iconMode, motionSamples, type IconMotion } from '../lib/motion';
   import {
     assetUrl,
     cornerKinds,
@@ -183,6 +184,30 @@
     const wall = bg?.image ? { image: bg.image, fit: bg.fit, dim: bg.dim, blur: bg.blur } : undefined;
     cfg!.theme = { preset: name, ...(wall ? { background: JSON.parse(JSON.stringify(wall)) } : {}), ...(old.font?.file ? { font: { file: old.font.file } } : {}) };
   }
+
+  /** Animated icons: on unless turned off, moving when pressed unless set to take turns. */
+  function setIconMotion<K extends keyof IconMotion>(key: K, value: IconMotion[K]) {
+    const next: IconMotion = { ...cfg!.icons, [key]: value };
+    if (next.animate !== false) delete next.animate;
+    if (next.mode !== 'loop') delete next.mode;
+    if (Object.keys(next).length) cfg!.icons = next;
+    else delete cfg!.icons;
+  }
+
+  // The sample row under the setting: it shows what the phone will do.
+  let demo = $state<number[]>([]);
+  const bumpDemo = (i: number) => (demo[i] = (demo[i] ?? 0) + 1);
+  $effect(() => {
+    if (tab !== 'fx' && tab !== 'keys') return;
+    let n = 0;
+    const timer = setInterval(() => bumpDemo(n++ % motionSamples.length), 650);
+    return () => clearInterval(timer);
+  });
+
+  // The navigation's own icons move when the mouse comes over them, and so do
+  // the icons to pick from, which shows what each one will do on the phone.
+  let navPlays = $state<Record<string, number>>({});
+  let pickerPlays = $state<Record<string, number>>({});
 
   function setFx<K extends keyof Fx>(key: K, value: Fx[K]) {
     const t = theme();
@@ -1008,6 +1033,30 @@
   </div>
 {/snippet}
 
+{#snippet iconMotionRows()}
+  {@const mode = iconMode(cfg?.icons)}
+  <label class="row">
+    <span>{t('Animované ikony')}</span>
+    <input type="checkbox" checked={mode !== 'off'} onchange={(e) => setIconMotion('animate', on(e))} />
+  </label>
+  {#if mode !== 'off'}
+    <label class="row">
+      <span>{t('Kdy se hýbou')}</span>
+      <select value={mode} onchange={(e) => setIconMotion('mode', str(e) as 'press' | 'loop')}>
+        <option value="press">{t('Při stisknutí')}</option>
+        <option value="loop">{t('Samy, jedna po druhé')}</option>
+      </select>
+    </label>
+  {/if}
+  <div class="motion-demo" class:off={mode === 'off'} title={t('Najeď myší na ikonu')}>
+    {#each motionSamples as name, i (name)}
+      <button tabindex="-1" aria-label={name} onmouseenter={() => bumpDemo(i)} onclick={() => bumpDemo(i)}>
+        <Glyph {name} size={22} stroke={1.9} animate={mode !== 'off'} play={demo[i] ?? 0} />
+      </button>
+    {/each}
+  </div>
+{/snippet}
+
 <div class="shell">
   <nav class="rail">
     <div class="brand">
@@ -1028,8 +1077,8 @@
     {#each nav as [group, items] (group)}
       <div class="group">{group}</div>
       {#each items as [id, name, icon] (id)}
-        <button class="item" class:on={tab === id} onclick={() => (tab = id)} title={name}>
-          <Glyph name={icon} size={17} stroke={1.9} />
+        <button class="item" class:on={tab === id} onclick={() => (tab = id)} onmouseenter={() => (navPlays[id] = (navPlays[id] ?? 0) + 1)} title={name}>
+          <Glyph name={icon} size={17} stroke={1.9} animate play={navPlays[id] ?? 0} />
           <span>{name}</span>
           {#if id === 'link' && update?.found}<i class="dot"></i>{/if}
         </button>
@@ -1449,6 +1498,8 @@
         {:else if tab === 'fx'}
           {@const custom = typeof cfg.theme === 'object' && cfg.theme?.fx !== undefined}
           <h2>{t('Efekty')}</h2>
+          {@render iconMotionRows()}
+          <h3>{t('Motiv')}</h3>
           <label class="row">
             <span>{t('Scéna na pozadí')}</span>
             <select value={look.fx.scene} onchange={(e) => setFx('scene', str(e) as SceneKind)}>
@@ -1672,6 +1723,7 @@
             {/if}
 
             <h3>{t('Vzhled tlačítek')}</h3>
+            {@render iconMotionRows()}
             <label class="row">
               <span>{t('Vzhled')}</span>
               <select value={deck.config?.look ?? ''} onchange={(e) => setDeck('look', str(e))}>
@@ -1849,8 +1901,14 @@
                     {/if}
                     <div class="icons">
                       {#each shownIcons as name (name)}
-                        <button class:on={(key.icon ?? 'square') === name} title={brands[name]?.title ?? name} aria-label={name} onclick={() => setKey('icon', name)}>
-                          <Glyph {name} size={18} />
+                        <button
+                          class:on={(key.icon ?? 'square') === name}
+                          title={brands[name]?.title ?? name}
+                          aria-label={name}
+                          onclick={() => setKey('icon', name)}
+                          onmouseenter={() => (pickerPlays[name] = (pickerPlays[name] ?? 0) + 1)}
+                        >
+                          <Glyph {name} size={18} animate play={pickerPlays[name] ?? 0} />
                         </button>
                       {:else}
                         <span class="hint">{t('Nic nenalezeno')}</span>
@@ -3032,6 +3090,36 @@
     background: var(--e-accent);
     color: var(--e-accent-ink);
   }
+  /* A row of icons doing their motions, under the setting. */
+  .motion-demo {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    margin: 10px 0 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--e-raise);
+    border: 1px solid var(--e-line);
+    color: var(--e-text);
+  }
+  .motion-demo.off {
+    opacity: 0.45;
+  }
+  .motion-demo button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: inherit;
+  }
+  .motion-demo button:hover {
+    background: var(--e-raise2);
+  }
+  .motion-demo button:nth-child(3n + 1) {
+    color: var(--e-accent);
+  }
+
   /* What can be put on a page, as tiles. */
   .adds {
     display: grid;

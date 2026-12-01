@@ -91,6 +91,8 @@ export interface Config {
   updates?: { check?: boolean; beta?: boolean };
   /** A language code, or "auto" (the default) for each device's own language. */
   language?: string;
+  /** Animated icons on the buttons; on (when pressed) unless `animate` is false. */
+  icons?: import('./motion').IconMotion;
 }
 
 /** Dims the dashboard at night, e.g. for a phone on the bedside table. */

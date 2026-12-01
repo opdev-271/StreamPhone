@@ -1,6 +1,7 @@
 <script lang="ts">
   import { buzz, conn } from '../conn.svelte';
   import Glyph from '../Glyph.svelte';
+  import { iconMode } from '../motion';
   import Ornament from '../Ornament.svelte';
   import { gapScale, packs, splitSwatch, swatchAt, type Frame, type Gap, type Shape, type Skin } from '../deckstyle';
   import { assetUrl, color, withOpacity } from '../theme';
@@ -73,8 +74,30 @@
 
   let failed = $state<number | null>(null);
 
+  // Animated icons: a key's icon moves when it is pressed, or the icons take
+  // turns by themselves. `plays[i]` counts how often key i has moved.
+  const mode = $derived(iconMode(conn.config?.icons));
+  let plays = $state<number[]>([]);
+  const bump = (i: number) => (plays[i] = (plays[i] ?? 0) + 1);
+
+  $effect(() => {
+    if (mode !== 'loop' || !buttons.length) return;
+    const count = buttons.length;
+    let last = -1;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      // A different key each time, so it never looks stuck on one.
+      let next = Math.floor(Math.random() * count);
+      if (count > 1 && next === last) next = (next + 1) % count;
+      last = next;
+      bump(next);
+    }, Math.max(450, 2400 / Math.sqrt(count)));
+    return () => clearInterval(timer);
+  });
+
   async function press(i: number) {
     buzz();
+    if (mode !== 'off') bump(i);
     const res = await conn.press(def.id, i);
     if (!res.ok) {
       failed = i;
@@ -112,7 +135,7 @@
       {:else if b.image}
         <img class="tile pic" src={assetUrl(b.image)} alt="" draggable="false" />
       {:else}
-        <span class="tile"><Glyph name={b.icon} {stroke} /></span>
+        <span class="tile"><Glyph name={b.icon} {stroke} animate={mode !== 'off'} play={plays[i] ?? 0} /></span>
       {/if}
       {#if labels && b.label}
         <span class="name">{b.label}</span>

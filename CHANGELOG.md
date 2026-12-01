@@ -4,6 +4,9 @@ Versions follow [semantic versioning](https://semver.org/). Each version has a `
 
 ## 1.6.0 (not released yet)
 
+- **Animated icons.** Every icon on a button has a short motion that suits it, like a set of animated UI icons: a refresh arrow turns, a bell rings, a heart beats, a download arrow drops, a paper plane flies off and comes back, a lock rattles, a Wi-Fi sign pulses, and anything else traces its own lines again. They move when the button is pressed, or by themselves one after another. **Animated icons** in the editor (on the Effects and Buttons tabs) turns them on or off, with a row of samples to try; in the config it is `"icons": { "animate": false }` or `"icons": { "mode": "loop" }`. The editor's own navigation and its icon picker move too when the mouse comes over them.
+- Everything from 1.5.1: the cyberpunk and anime themes, effects and the new look of the computer app.
+
 - **macOS app**, being tried out: `scripts/build-mac.sh` builds StreamPhone.app and a .dmg on a Mac (Apple silicon, Intel or universal). The app lives in the menu bar, a click on the Dock icon brings the window back, and macOS is told why StreamPhone needs the local network. The README has a Mac section on building, installing an unsigned app and the permissions macOS asks for.
 
 ## 1.5.1 – 2026-12-01

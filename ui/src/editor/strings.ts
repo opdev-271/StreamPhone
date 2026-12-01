@@ -664,6 +664,12 @@ const table: Table = {
   'Výstražný pruh': ['Warning band', 'Výstražný pruh', 'Warnband', 'Pas ostrzegawczy', 'Franja de advertencia', "Bande d'avertissement"],
   'Obvody': ['Circuits', 'Obvody', 'Leiterbahnen', 'Obwody', 'Circuitos', 'Circuits'],
   'Pilulka': ['Pill', 'Pilulka', 'Pille', 'Pigułka', 'Píldora', 'Pilule'],
+  // Animated icons (1.6)
+  'Animované ikony': ['Animated icons', 'Animované ikony', 'Animierte Symbole', 'Animowane ikony', 'Iconos animados', 'Icônes animées'],
+  'Kdy se hýbou': ['When they move', 'Kedy sa hýbu', 'Wann sie sich bewegen', 'Kiedy się ruszają', 'Cuándo se mueven', 'Quand elles bougent'],
+  'Při stisknutí': ['When pressed', 'Pri stlačení', 'Beim Drücken', 'Po naciśnięciu', 'Al pulsar', "À l'appui"],
+  'Samy, jedna po druhé': ['By themselves, one after another', 'Samy, jedna po druhej', 'Von selbst, eins nach dem anderen', 'Same, jedna po drugiej', 'Solos, uno tras otro', 'Toutes seules, une après l\'autre'],
+  'Najeď myší na ikonu': ['Point at an icon', 'Prejdi myšou na ikonu', 'Zeig mit der Maus auf ein Symbol', 'Najedź myszą na ikonę', 'Pasa el ratón por un icono', 'Survolez une icône'],
 };
 
 export const t = translator(table);

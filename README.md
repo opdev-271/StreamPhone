@@ -15,7 +15,7 @@ What it does:
 - **Work**: focus timer and to-do list.
 - **AI tools**: sessions of Claude Code, Codex and others, answering a permission request from the phone, local models in LM Studio and Ollama.
 - **Discord**: which of your friends are online, what they play and which voice channel they are in, through a bot of your own or a server's widget.
-- **Look**: 30 themes (cyberpunk, anime, cozy…) with scenes and screen effects, wallpapers, see-through cards, your own font, night mode.
+- **Look**: 30 themes (cyberpunk, anime, cozy…) with scenes and screen effects, animated icons, wallpapers, see-through cards, your own font, night mode.
 - **Editor** on the PC: drag-and-drop layout with a live preview of the phone, and a gallery of ready-made pages.
 - **Updates**: both apps look for a new version on GitHub; on Windows the editor installs it with one click.
 - **Languages**: English, Czech, Slovak, German, Polish, Spanish and French.
@@ -461,7 +461,7 @@ Save your own named themes under `themes` and use them by name:
 
 ### Page
 
-A page can have its own theme (`"theme": "paper"`, which replaces the global one entirely) and its own wallpaper (`"background": "hills.jpg"` or an object as above; `null` turns the wallpaper off). `"dots": false` at the root of the config hides the page dots.
+A page can have its own theme (`"theme": "paper"`, which replaces the global one entirely) and its own wallpaper (`"background": "hills.jpg"` or an object as above; `null` turns the wallpaper off). `"icons"` at the root sets the animated icons on buttons: `{ "animate": false }` turns them off, `{ "mode": "loop" }` lets them move by themselves one after another (by default they move when pressed). `"dots": false` at the root of the config hides the page dots.
 
 ### Widget
 
