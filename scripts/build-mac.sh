@@ -43,20 +43,40 @@ if [ "$MODE" = "universal" ]; then
     target/aarch64-apple-darwin/release/streamphone-agent target/x86_64-apple-darwin/release/streamphone-agent
   BUNDLE_ARGS=(--target universal-apple-darwin)
   OUT="target/universal-apple-darwin/release/bundle"
+  ARCH="universal"
 else
   TRIPLE="$(rustc -vV | sed -n 's/^host: //p')"
   cargo build --release -p streamphone-agent
   cp target/release/streamphone-agent "crates/app/bin/streamphone-agent-$TRIPLE"
   BUNDLE_ARGS=()
   OUT="target/release/bundle"
+  case "$TRIPLE" in
+    aarch64-*) ARCH="aarch64" ;;
+    *) ARCH="x64" ;;
+  esac
 fi
 
 echo "== 3/3 The app and the .dmg"
-(cd crates/app && npx --yes @tauri-apps/cli@2 build --bundles app,dmg "${BUNDLE_ARGS[@]+"${BUNDLE_ARGS[@]}"}")
+(cd crates/app && npx --yes @tauri-apps/cli@2 build --bundles app "${BUNDLE_ARGS[@]+"${BUNDLE_ARGS[@]}"}")
+APP="$OUT/macos/StreamPhone.app"
+[ -d "$APP" ] || missing "the built app" "Tauri did not produce $APP; the lines above say why."
 
+# The .dmg is made with hdiutil, not with Tauri's own .dmg step: that one
+# arranges the window through Finder by AppleScript, which macOS may refuse
+# or let time out ("AppleEvent timed out", -1712).
 mkdir -p vydani
-DMG="$(ls -t "$OUT"/dmg/*.dmg | head -1)"
-cp "$DMG" vydani/
-echo
-echo "Done: $ROOT/vydani/$(basename "$DMG")"
-echo "The app itself: $ROOT/$OUT/macos/StreamPhone.app"
+DMG="vydani/StreamPhone_${VERSION}_${ARCH}.dmg"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+ditto "$APP" "$STAGE/StreamPhone.app"
+ln -s /Applications "$STAGE/Applications"
+rm -f "$DMG"
+if hdiutil create -volname "StreamPhone" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null; then
+  echo
+  echo "Done: $ROOT/$DMG"
+  echo "The app itself: $ROOT/$APP"
+else
+  echo
+  echo "The app is built, only the .dmg could not be made." >&2
+  echo "Done: $ROOT/$APP (drag it into Applications)" >&2
+fi
