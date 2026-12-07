@@ -197,9 +197,9 @@ Na Macu s macOS 11 nebo novějším:
 2. Spusť ji z Aplikací. StreamPhone sestavený na tvém vlastním Macu se otevře rovnou. **Stažený** z internetu zatím není podepsaný ověřeným vývojářem, takže ho macOS napoprvé odmítne: otevři **Nastavení systému → Soukromí a zabezpečení**, sjeď dolů ke zprávě o StreamPhone a klikni na **Přesto otevřít**. Když macOS místo toho napíše, že je aplikace „poškozená“, spusť jednou v Terminálu `xattr -dr com.apple.quarantine /Applications/StreamPhone.app`.
 3. Otevře se okno s editorem a v liště nahoře se objeví ikona. Zavřením okna StreamPhone neskončí; klik na jeho ikonu v Docku okno vrátí, **Ukončit** je v nabídce ikony v liště.
 4. **Povol**, na co se macOS zeptá:
-   - *„Povolit aplikaci StreamPhone vyhledávat zařízení v místních sítích?“* (macOS 15 a novější): ano, jinak se telefon přes Wi-Fi nepřipojí.
+   - *„Povolit aplikaci StreamPhone vyhledávat zařízení v místních sítích?“* (macOS 15 a novější): ano. macOS se nezeptá vždy; když telefon Mac najde a připojí se, není potřeba nic dalšího. Když ne, podívej se do `Nastavení systému → Soukromí a zabezpečení → Místní síť` a StreamPhone tam zapni.
    - *„Přijímat příchozí síťová připojení?“* (jen se zapnutým firewallem macOS): **Povolit**.
-   - **Automatizace** pro Spotify a Hudbu, když je tlačítko poprvé ovládá.
+   - **Automatizace** pro Spotify a Hudbu, pokud se macOS zeptá, když je tlačítko poprvé ovládá (na macOS 15.4 a novějším to obvykle není potřeba).
    - **Zpřístupnění** pro klávesové zkratky a zamknutí: `Nastavení systému → Soukromí a zabezpečení → Zpřístupnění`, zapni StreamPhone.
 5. Telefon připoj stejně jako u Windows: aplikace pro Android Mac najde sama; klepni na něj a na Macu potvrď otázku tlačítkem **Yes** (bez odpovědi se po 90 vteřinách sama zavře jako ne).
 
@@ -209,7 +209,7 @@ Na Macu s macOS 11 nebo novějším:
 |---|---|---|
 | Spouštění | `open` | název aplikace (`"Safari"`), cesta nebo odkaz |
 | Klávesové zkratky | AppleScript | `ctrl`, `shift`, `alt` (Option), `win` nebo `cmd` (Command) |
-| Přehrávač | AppleScript | Spotify nebo Hudba; bez obalu alba |
+| Přehrávač | systémové „Právě hraje“ přes `osascript` (macOS 15.4 a novější); jinak AppleScript | cokoli, co hraje, i video v prohlížeči; na starším macOS jen Spotify nebo Hudba; bez obalu alba |
 | Hlasitost, ztlumení | AppleScript | výstupy bez softwarové hlasitosti (HDMI) nejdou |
 | Zamknutí | zkratka Ctrl-Cmd-Q | |
 | Vypnutí displeje | `pmset displaysleepnow` | |

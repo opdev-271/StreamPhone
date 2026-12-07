@@ -197,9 +197,9 @@ On a Mac with macOS 11 or newer:
 2. Start it from Applications. A StreamPhone built on your own Mac opens straight away. One **downloaded** from the internet is not signed by an identified developer yet, so macOS refuses it the first time: open **System Settings → Privacy & Security**, scroll down to the message about StreamPhone and click **Open Anyway**. If macOS instead says the app "is damaged", run `xattr -dr com.apple.quarantine /Applications/StreamPhone.app` in Terminal once.
 3. The window with the editor opens and an icon appears in the menu bar. Closing the window keeps StreamPhone running; a click on its Dock icon brings it back, **Quit** is in the menu-bar icon's menu.
 4. **Allow** what macOS asks for:
-   - *"Allow StreamPhone to find devices on local networks?"* (macOS 15 and newer): yes, otherwise the phone cannot connect over Wi-Fi.
+   - *"Allow StreamPhone to find devices on local networks?"* (macOS 15 and newer): yes. macOS does not always ask; if the phone finds the Mac and connects, nothing more is needed. If it does not, look under `System Settings → Privacy & Security → Local Network` and switch StreamPhone on.
    - *"Accept incoming network connections?"* (only with the macOS firewall on): **Allow**.
-   - **Automation** for Spotify and Music, the first time a button controls them.
+   - **Automation** for Spotify and Music, if macOS asks the first time a button controls them (on macOS 15.4 and newer it usually does not need to).
    - **Accessibility** for key combinations and locking: `System Settings → Privacy & Security → Accessibility`, switch StreamPhone on.
 5. Connect the phone as on Windows: the Android app finds the Mac by itself; tap it and click **Yes** in the question on the Mac (it closes by itself, as a no, after 90 seconds).
 
@@ -209,7 +209,7 @@ On a Mac with macOS 11 or newer:
 |---|---|---|
 | Launching | `open` | an app's name (`"Safari"`), a path or a link |
 | Key combinations | AppleScript | `ctrl`, `shift`, `alt` (Option), `win` or `cmd` (Command) |
-| Media player | AppleScript | Spotify or Music; no album art |
+| Media player | the system's Now Playing, through `osascript` (macOS 15.4 and newer); otherwise AppleScript | whatever is playing, a video in a browser included; on an older macOS Spotify or Music only; no album art |
 | Volume, mute | AppleScript | outputs without software volume (HDMI) cannot be set |
 | Lock | the Ctrl-Cmd-Q shortcut | |
 | Display off | `pmset displaysleepnow` | |

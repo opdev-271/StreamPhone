@@ -10,6 +10,7 @@ Versions follow [semantic versioning](https://semver.org/). Each version has a `
 - Everything from 1.5.1: the cyberpunk and anime themes, effects and the new look of the computer app.
 
 - **macOS app**, being tried out: `scripts/build-mac.sh` builds StreamPhone.app and a .dmg on a Mac (Apple silicon, Intel or universal). The app lives in the menu bar, a click on the Dock icon brings the window back, and macOS is told why StreamPhone needs the local network. The README has a Mac section on building, installing an unsigned app and the permissions macOS asks for.
+- **After the first test on a real Mac** (MacBook Air M1, macOS 26; 25 of 29 points worked): the media player and the play, next and previous buttons now follow whatever is playing, a video in a browser included, instead of Spotify and Music only. They ask the system's own Now Playing, which on macOS 15.4 and newer answers Apple's programs only, through `osascript`; on an older macOS Spotify and Music are asked themselves, as before. Not yet tried on a Mac. The README no longer promises the question about the local network: macOS does not always ask, and the phone connected without it.
 
 ## 1.5.1 – 2026-12-01
 

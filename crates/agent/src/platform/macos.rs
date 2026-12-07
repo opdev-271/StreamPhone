@@ -2,15 +2,21 @@
 //! `open` and `pmset`. No extra libraries, at the price of a short process
 //! start per call.
 //!
+//! What is playing comes from the system's own Now Playing where the system
+//! has it (a video in a browser, any player), asked through `osascript` too;
+//! Spotify and Music are asked themselves where it has not.
+//!
 //! Permissions macOS will ask for the first time each is needed:
-//! - Automation, to read and control Spotify or Music;
+//! - Automation, to read and control Spotify or Music themselves;
 //! - Accessibility, to send key combinations (and to lock the screen).
 //!
 //! The parts that build scripts and read their answers are plain text
 //! handling, so they are compiled and tested on every platform.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
-use std::process::Command;
+use std::io::Read;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, bail, Context, Result};
 
@@ -40,6 +46,137 @@ fn osascript(lines: &[&str]) -> Result<String> {
         bail!("{problem}");
     }
     Ok(String::from_utf8_lossy(&out.stdout).trim_end_matches(['\n', '\r']).to_owned())
+}
+
+/// Runs a script in JavaScript for Automation and returns what it answered.
+/// These scripts ask a private part of the system, which may stop answering
+/// with any update: they get three seconds, and every failure is "no answer".
+fn jxa(script: &str, argument: Option<&str>) -> Option<String> {
+    let mut command = Command::new("/usr/bin/osascript");
+    command.args(["-l", "JavaScript", "-e", script]);
+    if let Some(argument) = argument {
+        command.arg(argument);
+    }
+    let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => break,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(25)),
+            Ok(Some(_)) => return None,
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
+    // The answer is one short line, well within what the pipe holds.
+    let mut answer = Vec::new();
+    child.stdout.take()?.read_to_end(&mut answer).ok()?;
+    Some(String::from_utf8_lossy(&answer).trim_end_matches(['\n', '\r']).to_owned())
+}
+
+/// Asks the system what is playing, in any app: a video in a browser as well
+/// as Spotify or Music. Since macOS 15.4 the system tells this to Apple's own
+/// programs only, and `osascript` is one. Answers the fields joined by the
+/// separator, nothing when nothing plays, "unavailable" on an older macOS.
+/// Cover art does not come through this way.
+const NOW_PLAYING_JXA: &str = r#"
+function run() {
+  try {
+    $.NSBundle.bundleWithPath('/System/Library/PrivateFrameworks/MediaRemote.framework/').load;
+    var request = $.NSClassFromString('MRNowPlayingRequest');
+    if (request.isNil()) return 'unavailable';
+    var item = request.localNowPlayingItem;
+    if (!item || item.isNil()) return '';
+    var info = item.nowPlayingInfo;
+    if (!info || info.isNil()) return '';
+    function value(key) {
+      try {
+        var found = info.valueForKey('kMRMediaRemoteNowPlayingInfo' + key);
+        return found && !found.isNil() ? found.js : undefined;
+      } catch (e) {
+        return undefined;
+      }
+    }
+    function text(key) {
+      var found = value(key);
+      return found === undefined || found === null ? '' : String(found);
+    }
+    function number(key) {
+      var found = Number(value(key));
+      return isFinite(found) ? found : 0;
+    }
+    var rate = number('PlaybackRate');
+    var flag;
+    try { flag = request.localIsPlaying; } catch (e) {}
+    var playing = flag === undefined || flag === null ? rate > 0 : !!flag;
+    var position = NaN;
+    try { position = Number(item.metadata.calculatedPlaybackPosition); } catch (e) {}
+    if (!isFinite(position)) {
+      position = number('ElapsedTime');
+      var stamp = value('Timestamp');
+      if (playing && stamp instanceof Date) position += Math.max(0, (Date.now() - stamp.getTime()) / 1000) * (rate || 1);
+    }
+    var duration = number('Duration');
+    if (duration > 0 && position > duration) position = duration;
+    var app = '';
+    try {
+      var client = request.localNowPlayingPlayerPath.client;
+      app = String(client.displayName.js || client.bundleIdentifier.js || '');
+    } catch (e) {}
+    var sep = String.fromCharCode(31);
+    return [app, text('Title'), text('Artist'), text('Album'), playing ? 'playing' : 'paused', Math.max(0, position), duration].join(sep);
+  } catch (e) {
+    return '';
+  }
+}
+"#;
+
+/// Sends a command (2 play/pause, 4 next, 5 previous) to whatever the system
+/// shows as playing. Answers "sent", or "idle" when nothing is, so nothing
+/// gets started out of the blue.
+const MEDIA_COMMAND_JXA: &str = r#"
+function run(argv) {
+  try {
+    $.NSBundle.bundleWithPath('/System/Library/PrivateFrameworks/MediaRemote.framework/').load;
+    var request = $.NSClassFromString('MRNowPlayingRequest');
+    if (request.isNil()) return 'unavailable';
+    var item = request.localNowPlayingItem;
+    if (!item || item.isNil()) return 'idle';
+    var command = parseInt(argv[0], 10);
+    try {
+      ObjC.bindFunction('MRMediaRemoteSendCommand', ['bool', ['int', 'id']]);
+      if ($.MRMediaRemoteSendCommand(command, $())) return 'sent';
+    } catch (e) {}
+    var controller = $.NSClassFromString('MRNowPlayingController').localRouteController;
+    controller.sendCommandOptionsCompletion(command, $.NSDictionary.alloc.init, null);
+    return 'sent';
+  } catch (e) {
+    return 'failed';
+  }
+}
+"#;
+
+/// The system's answer about what is playing: app, title, artist, album,
+/// state, position and length in seconds.
+fn parse_system_playing(answer: &str) -> Option<MediaNow> {
+    let fields: Vec<&str> = answer.split(SEP).collect();
+    let [app, title, artist, album, state, position, duration] = fields[..] else { return None };
+    if title.trim().is_empty() {
+        return None;
+    }
+    Some(MediaNow {
+        title: title.to_owned(),
+        artist: artist.to_owned(),
+        album: album.to_owned(),
+        app: app.to_owned(),
+        playing: state == "playing",
+        position_ms: (number(position) * 1000.0).max(0.0) as u64,
+        duration_ms: (number(duration) * 1000.0).max(0.0) as u64,
+        art: None,
+    })
 }
 
 /// Text as an AppleScript string literal.
@@ -92,19 +229,32 @@ fn parse_now_playing(app: &str, answer: &str) -> Option<MediaNow> {
 }
 
 pub fn media_now() -> Result<Option<MediaNow>> {
+    // Whatever plays, as the system knows it; else Spotify or Music themselves.
+    if let Some(now) = jxa(NOW_PLAYING_JXA, None).as_deref().and_then(parse_system_playing) {
+        return Ok(Some(now));
+    }
     let Some(app) = player() else { return Ok(None) };
     let script = now_playing_script(app);
     let lines: Vec<&str> = script.iter().map(String::as_str).collect();
     Ok(parse_now_playing(app, &osascript(&lines)?))
 }
 
-/// Cover art is not available through AppleScript without writing files.
+/// Cover art is not available either way without writing files.
 pub fn media_art() -> Result<Option<Vec<u8>>> {
     Ok(None)
 }
 
 pub fn media_command(cmd: MediaCmd) -> Result<()> {
-    let app = player().ok_or_else(|| anyhow!("neither Spotify nor Music is running"))?;
+    // The numbers the system's media commands go by.
+    let code = match cmd {
+        MediaCmd::PlayPause => "2",
+        MediaCmd::Next => "4",
+        MediaCmd::Prev => "5",
+    };
+    if jxa(MEDIA_COMMAND_JXA, Some(code)).as_deref() == Some("sent") {
+        return Ok(());
+    }
+    let app = player().ok_or_else(|| anyhow!("nothing is playing on this Mac"))?;
     let verb = match cmd {
         MediaCmd::PlayPause => "playpause",
         MediaCmd::Next => "next track",
@@ -320,6 +470,23 @@ mod tests {
         assert!(parse_now_playing("Music", "").is_none());
         assert!(now_playing_script("Spotify")[3].contains("/ 1000"));
         assert!(!now_playing_script("Music")[3].contains("/ 1000"));
+    }
+
+    #[test]
+    fn the_systems_now_playing_is_understood() {
+        let answer = ["Google Chrome", "A video – YouTube", "", "", "playing", "62.5", "187.4"].join(&SEP.to_string());
+        let now = parse_system_playing(&answer).unwrap();
+        assert_eq!((now.app.as_str(), now.title.as_str(), now.playing), ("Google Chrome", "A video – YouTube", true));
+        assert_eq!((now.position_ms, now.duration_ms), (62_500, 187_400));
+        let paused = ["Spotify", "Song", "Band", "Album", "paused", "0", "0"].join(&SEP.to_string());
+        assert!(!parse_system_playing(&paused).unwrap().playing);
+        // Nothing playing, an older macOS, or a title that is missing.
+        assert!(parse_system_playing("").is_none());
+        assert!(parse_system_playing("unavailable").is_none());
+        assert!(parse_system_playing(&["Safari", " ", "", "", "playing", "1", "2"].join(&SEP.to_string())).is_none());
+        // The scripts ask for the names the system uses.
+        assert!(NOW_PLAYING_JXA.contains("MRNowPlayingRequest") && NOW_PLAYING_JXA.contains("String.fromCharCode(31)"));
+        assert!(MEDIA_COMMAND_JXA.contains("MRMediaRemoteSendCommand"));
     }
 
     #[test]
