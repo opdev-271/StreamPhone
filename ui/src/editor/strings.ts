@@ -670,6 +670,38 @@ const table: Table = {
   'Při stisknutí': ['When pressed', 'Pri stlačení', 'Beim Drücken', 'Po naciśnięciu', 'Al pulsar', "À l'appui"],
   'Samy, jedna po druhé': ['By themselves, one after another', 'Samy, jedna po druhej', 'Von selbst, eins nach dem anderen', 'Same, jedna po drugiej', 'Solos, uno tras otro', 'Toutes seules, une après l\'autre'],
   'Najeď myší na ikonu': ['Point at an icon', 'Prejdi myšou na ikonu', 'Zeig mit der Maus auf ein Symbol', 'Najedź myszą na ikonę', 'Pasa el ratón por un icono', 'Survolez une icône'],
+  // Retro displays and the list of apps (1.6)
+  'Retro displeje': ['Retro displays', 'Retro displeje', 'Retro-Displays', 'Wyświetlacze retro', 'Pantallas retro', 'Écrans rétro'],
+  'LCD negativ': ['LCD negative', 'LCD negatív', 'LCD negativ', 'LCD negatyw', 'LCD negativo', 'LCD négatif'],
+  'Kapesní konzole': ['Pocket console', 'Vrecková konzola', 'Taschenkonsole', 'Konsola kieszonkowa', 'Consola de bolsillo', 'Console de poche'],
+  'Podsvícený LCD': ['Backlit LCD', 'Podsvietený LCD', 'Beleuchtetes LCD', 'Podświetlany LCD', 'LCD retroiluminado', 'LCD rétroéclairé'],
+  'Jantar': ['Amber', 'Jantár', 'Bernstein', 'Bursztyn', 'Ámbar', 'Ambre'],
+  'Plazma': ['Plasma', 'Plazma', 'Plasma', 'Plazma', 'Plasma', 'Plasma'],
+  'Pixely displeje (LCD)': ['Display pixels (LCD)', 'Pixely displeja (LCD)', 'Display-Pixel (LCD)', 'Piksele wyświetlacza (LCD)', 'Píxeles de pantalla (LCD)', "Pixels d'écran (LCD)"],
+  'Pixelový rastr': ['Pixel dither', 'Pixelový raster', 'Pixelraster', 'Raster pikseli', 'Trama de píxeles', 'Trame de pixels'],
+  'Dvojitý obrys (LCD)': ['Double outline (LCD)', 'Dvojitý obrys (LCD)', 'Doppelte Kontur (LCD)', 'Podwójny kontur (LCD)', 'Contorno doble (LCD)', 'Double contour (LCD)'],
+  'Spouštět aplikaci…': ['Open an app…', 'Spúšťať aplikáciu…', 'App öffnen…', 'Uruchamiaj aplikację…', 'Abrir una aplicación…', 'Ouvrir une application…'],
+  'Vybrat aplikaci…': ['Choose an app…', 'Vybrať aplikáciu…', 'App auswählen…', 'Wybierz aplikację…', 'Elegir una aplicación…', 'Choisir une application…'],
+  'Hledat aplikaci…': ['Search the apps…', 'Hľadať aplikáciu…', 'App suchen…', 'Szukaj aplikacji…', 'Buscar una aplicación…', 'Rechercher une application…'],
+  'Načítám aplikace…': ['Loading the apps…', 'Načítavam aplikácie…', 'Apps werden geladen…', 'Wczytuję aplikacje…', 'Cargando las aplicaciones…', 'Chargement des applications…'],
+  'Seznam aplikací se nepodařilo načíst. Cíl můžeš napsat ručně.': [
+    'The list of apps could not be loaded. You can type the target yourself.',
+    'Zoznam aplikácií sa nepodarilo načítať. Cieľ môžeš napísať ručne.',
+    'Die Liste der Apps konnte nicht geladen werden. Du kannst das Ziel selbst eintippen.',
+    'Nie udało się wczytać listy aplikacji. Cel możesz wpisać ręcznie.',
+    'No se pudo cargar la lista de aplicaciones. Puedes escribir el destino a mano.',
+    "La liste des applications n'a pas pu être chargée. Vous pouvez saisir la cible vous-même.",
+  ],
+  'Vyber aplikaci a tlačítko ji bude spouštět. Popisek a ikona se doplní samy.': [
+    'Choose an app and the button will open it. The label and the icon fill themselves in.',
+    'Vyber aplikáciu a tlačidlo ju bude spúšťať. Popis a ikona sa doplnia samy.',
+    'Wähle eine App, und die Taste öffnet sie. Beschriftung und Symbol werden von selbst ausgefüllt.',
+    'Wybierz aplikację, a przycisk będzie ją uruchamiał. Etykieta i ikona uzupełnią się same.',
+    'Elige una aplicación y el botón la abrirá. La etiqueta y el icono se rellenan solos.',
+    "Choisissez une application et le bouton l'ouvrira. Le libellé et l'icône se remplissent tout seuls.",
+  ],
+  'Vlastní cíl': ['Custom target', 'Vlastný cieľ', 'Eigenes Ziel', 'Własny cel', 'Destino propio', 'Cible personnalisée'],
+  'Web, soubor nebo vlastní příkaz': ['A website, a file or a command of your own', 'Web, súbor alebo vlastný príkaz', 'Website, Datei oder eigener Befehl', 'Strona, plik lub własne polecenie', 'Web, archivo o comando propio', 'Site web, fichier ou commande personnelle'],
 };
 
 export const t = translator(table);

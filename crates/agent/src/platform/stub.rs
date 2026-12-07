@@ -2,7 +2,7 @@
 
 use anyhow::{bail, Result};
 
-use super::MediaCmd;
+use super::{AppEntry, MediaCmd};
 use crate::protocol::{MediaNow, Volume};
 
 pub fn media_now() -> Result<Option<MediaNow>> {
@@ -31,6 +31,11 @@ pub fn toggle_mute() -> Result<()> {
 
 pub fn launch(_target: &str, _args: Option<&str>) -> Result<()> {
     bail!("launching apps is not supported on this platform yet")
+}
+
+/// No list of apps here; the target of a key is typed in.
+pub fn apps() -> Result<Vec<AppEntry>> {
+    Ok(Vec::new())
 }
 
 pub fn send_keys(_combo: &str) -> Result<()> {

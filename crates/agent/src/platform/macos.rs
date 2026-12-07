@@ -14,7 +14,7 @@ use std::process::Command;
 
 use anyhow::{anyhow, bail, Context, Result};
 
-use super::MediaCmd;
+use super::{tidy_apps, AppEntry, MediaCmd};
 use crate::protocol::{MediaNow, Volume};
 
 /// Separates the fields a script returns; cannot occur in a track title.
@@ -164,6 +164,28 @@ pub fn launch(target: &str, args: Option<&str>) -> Result<()> {
         bail!("macOS could not open \"{target}\"");
     }
     Ok(())
+}
+
+/// The apps in the folders macOS keeps them in; a key opens one by its path.
+pub fn apps() -> Result<Vec<AppEntry>> {
+    let mut folders: Vec<std::path::PathBuf> =
+        ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities"].into_iter().map(std::path::PathBuf::from).collect();
+    if let Ok(home) = std::env::var("HOME") {
+        folders.push(std::path::Path::new(&home).join("Applications"));
+    }
+    let mut found = Vec::new();
+    for folder in folders {
+        let Ok(entries) = std::fs::read_dir(&folder) else { continue };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|ending| ending.to_str()) != Some("app") {
+                continue;
+            }
+            let Some(name) = path.file_stem().and_then(|name| name.to_str()) else { continue };
+            found.push(AppEntry { name: name.to_owned(), target: path.to_string_lossy().into_owned() });
+        }
+    }
+    Ok(tidy_apps(found))
 }
 
 /// Keys without a character, by their macOS key code.

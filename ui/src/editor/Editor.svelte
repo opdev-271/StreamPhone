@@ -284,7 +284,7 @@
     blueteam: 'Blue team',
   };
   const themeTitle = (name: string) => themeTitles[name] ?? packTitles[name] ?? name;
-  const groupTitles: Record<string, string> = { basic: t('Základní'), cyber: t('Kyber a sci-fi'), anime: 'Anime', cozy: t('Útulné') };
+  const groupTitles: Record<string, string> = { basic: t('Základní'), cyber: t('Kyber a sci-fi'), retro: t('Retro displeje'), anime: 'Anime', cozy: t('Útulné') };
   const themeGroups = $derived<[string, string[]][]>([
     ...presetGroups.map(([group, names]): [string, string[]] => [groupTitles[group] ?? group, names]),
     [t('Vlastní motivy'), Object.keys(own).filter((n) => !presetNames.includes(n))],
@@ -304,6 +304,7 @@
     crt: t('Stará obrazovka (CRT)'),
     halftone: t('Rastr'),
     grain: t('Zrno'),
+    lcd: t('Pixely displeje (LCD)'),
   };
   const labelNames: Record<Labels, string> = {
     plain: t('Obyčejné'),
@@ -322,6 +323,7 @@
     sakura: 'Sakura',
     speedlines: t('Rychlostní čáry'),
     twilight: t('Soumrak nad městem'),
+    dither: t('Pixelový rastr'),
   };
 
   const colorRows: [keyof Colors, string][] = [
@@ -841,6 +843,13 @@
   });
 
   const packTitles: Record<string, string> = {
+    lcd: 'LCD',
+    lcdnight: t('LCD negativ'),
+    pocket: t('Kapesní konzole'),
+    backlit: t('Podsvícený LCD'),
+    amber: t('Jantar'),
+    plasma: t('Plazma'),
+    onebit: '1-bit',
     cyberpunk: 'Cyberpunk',
     hud: 'HUD',
     crt: 'CRT',
@@ -886,6 +895,7 @@
     speedlines: t('Rychlostní čáry'),
     hazard: t('Výstražný pruh'),
     circuit: t('Obvody'),
+    dither: t('Pixelový rastr'),
   };
   const frameNames: Record<string, string> = {
     none: t('Žádný'),
@@ -896,6 +906,7 @@
     double: t('Dvojitý'),
     ink: t('Komiksový obrys'),
     brackets: t('Rohové značky'),
+    bezel: t('Dvojitý obrys (LCD)'),
   };
   const shapeNames: Record<string, string> = {
     rounded: t('Zaoblené'),
@@ -975,6 +986,110 @@
     else k[field] = value as DeckButton[K];
   }
 
+  // ---- apps installed on the computer, for keys that open one --------------
+
+  type AppEntry = { name: string; target: string };
+  /** `null` until the agent was asked. */
+  let apps = $state<AppEntry[] | null>(null);
+  let appsFailed = $state(false);
+  let appQuery = $state('');
+  /** Where the list is open: under the key's buttons, or next to its action. */
+  let appsOpen = $state<'' | 'top' | 'action'>('');
+
+  async function loadApps() {
+    try {
+      const list: AppEntry[] = await (await api('/api/apps')).json();
+      // One line per target: the list is keyed by it.
+      const seen = new Set<string>();
+      apps = list.filter((app) => app?.name && app.target && !seen.has(app.target) && !!seen.add(app.target));
+      appsFailed = false;
+    } catch {
+      apps = [];
+      appsFailed = true;
+    }
+  }
+
+  // Asked once, when a key that opens something is first looked at.
+  $effect(() => {
+    if (tab !== 'keys' || apps !== null) return;
+    if (appsOpen || key?.action.do === 'launch') untrack(loadApps);
+  });
+
+  // Another key: its own list starts closed.
+  $effect(() => {
+    void picked;
+    void deckIndex;
+    untrack(() => {
+      appsOpen = '';
+      appQuery = '';
+    });
+  });
+
+  /** Lower case without accents, so "kalkulacka" finds "Kalkulačka". */
+  const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const wordsOf = (text: string) => fold(text).split(/[^a-z0-9]+/).filter(Boolean);
+  const shownApps = $derived.by(() => {
+    const q = fold(appQuery.trim());
+    return q ? (apps ?? []).filter((app) => fold(app.name).includes(q)) : (apps ?? []);
+  });
+
+  const brandWords = Object.entries(brands)
+    .map(([id, brand]): [string, string[]] => [id, wordsOf(brand.title)])
+    .filter(([, words]) => words.length);
+  // Windows' own apps by a piece of their id, which is the same in every language.
+  const knownApps: [RegExp, string][] = [
+    [/WindowsCalculator|calc\.exe/i, 'calculator'],
+    [/WindowsNotepad|notepad\.exe/i, 'notebook'],
+    [/WindowsTerminal|cmd\.exe|powershell/i, 'terminal'],
+    [/immersivecontrolpanel|ControlPanel/i, 'settings'],
+    [/WindowsCamera/i, 'camera'],
+    [/Windows\.Explorer/i, 'folder'],
+    [/Photos/i, 'image'],
+    [/Outlook|communicationsapps/i, 'mail'],
+    [/WindowsAlarms/i, 'alarm-clock'],
+    [/VisualStudioCode/i, 'code'],
+    [/WindowsStore/i, 'store'],
+    [/BingWeather/i, 'cloud-sun'],
+    [/ScreenSketch/i, 'scissors'],
+    [/MSEdge/i, 'globe'],
+    [/^steam:/i, 'gamepad-2'],
+  ];
+
+  /** A logo or symbol for an app, where one of ours fits it. */
+  function iconFor(app: AppEntry): string | undefined {
+    const name = wordsOf(app.name);
+    let best: string | undefined;
+    let size = 0;
+    for (const [id, words] of brandWords) {
+      const length = words.join('').length;
+      if (length <= size) continue;
+      for (let i = 0; i + words.length <= name.length; i++) {
+        if (words.every((word, j) => name[i + j] === word)) {
+          best = id;
+          size = length;
+          break;
+        }
+      }
+    }
+    if (best) return best;
+    const symbol = knownApps.find(([id]) => id.test(app.target))?.[1];
+    return symbol && icons[symbol] ? symbol : undefined;
+  }
+
+  /** The key opens this app from now on, and takes its name and logo. */
+  function pickApp(app: AppEntry) {
+    const k = key!;
+    const before = k.action.do === 'launch' ? k.action.target : '';
+    const named = apps?.find((other) => other.target === before)?.name;
+    k.action = { do: 'launch', target: app.target };
+    // A label the user wrote stays; a fresh key's or the previous app's goes.
+    if (!k.label || k.label === t('Nové') || k.label === named) k.label = app.name;
+    const icon = iconFor(app);
+    if (icon && !k.image && !k.text) k.icon = icon;
+    appsOpen = '';
+    appQuery = '';
+  }
+
   function setActionKind(kind: Action['do']) {
     const k = key!;
     if (kind === 'launch') k.action = { do: 'launch', target: '' };
@@ -1015,6 +1130,31 @@
     <input type="range" {min} {max} {step} {value} style="--p:{max > min ? ((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 100 : 0}%" oninput={(e) => change(num(e))} />
     <output>{Math.round(value * 100) / 100}{unit}</output>
   </label>
+{/snippet}
+
+{#snippet appList(current: string)}
+  <div class="app-panel">
+    <!-- svelte-ignore a11y_autofocus -->
+    <input class="wide search" type="search" autofocus placeholder={t('Hledat aplikaci…')} bind:value={appQuery} />
+    <div class="apps">
+      {#each shownApps as app (app.target)}
+        <button class:on={app.target === current} onclick={() => pickApp(app)}>
+          <Glyph name={iconFor(app) ?? 'app-window'} size={16} />
+          <span>{app.name}</span>
+        </button>
+      {:else}
+        <span class="hint none">
+          {#if apps === null}
+            {t('Načítám aplikace…')}
+          {:else if appsFailed || !apps.length}
+            {t('Seznam aplikací se nepodařilo načíst. Cíl můžeš napsat ručně.')}
+          {:else}
+            {t('Nic nenalezeno')}
+          {/if}
+        </span>
+      {/each}
+    </div>
+  </div>
 {/snippet}
 
 {#snippet swatches(value: string | undefined, change: (v: string) => void)}
@@ -1452,7 +1592,8 @@
                   <div class="theme" class:on={currentPreset === name}>
                     <button
                       class="sample"
-                      style="background:{sample.background?.fill ?? sample.colors.bg};font-family:{sample.font.family ?? 'inherit'}"
+                      class:dither={sample.fx.scene === 'dither'}
+                      style="background:{sample.background?.fill ?? sample.colors.bg};font-family:{sample.font.family ?? 'inherit'};--s-ink:{sample.colors.text};--s-card:{sample.colors.card};--s-line:{sample.colors.line}"
                       onclick={() => pickPreset(name)}
                       aria-label={themeTitle(name)}
                     >
@@ -1460,6 +1601,7 @@
                         class="s-card"
                         class:cut={sample.fx.corners === 'cut'}
                         class:ink={sample.fx.ink}
+                        class:bezel={sample.fx.bezel}
                         style="background:{withOpacity(sample.colors.card, sample.card.opacity)};border-color:{sample.colors.line};border-radius:{Math.min(9, sample.card.radius * 1.7)}px;color:{sample.colors.text}"
                       >
                         <b>12:30</b>
@@ -1470,6 +1612,7 @@
                           <i
                             class:cut={sample.fx.corners === 'cut'}
                             class:ink={sample.fx.ink}
+                            class:bezel={sample.fx.bezel}
                             style="background:{sampleKey(name, n, withOpacity(sample.colors.cardHi, sample.card.opacity))};border-color:{packs[name]?.look === 'filled' ? 'transparent' : sample.colors.line};border-radius:{Math.min(7, sample.card.radius * 1.4)}px"
                           ></i>
                         {/each}
@@ -1532,6 +1675,10 @@
           <label class="row">
             <span>{t('Komiksový obrys')}</span>
             <input type="checkbox" checked={look.fx.ink} onchange={(e) => setFx('ink', on(e))} />
+          </label>
+          <label class="row">
+            <span>{t('Dvojitý obrys (LCD)')}</span>
+            <input type="checkbox" checked={look.fx.bezel} onchange={(e) => setFx('bezel', on(e))} />
           </label>
           <label class="row">
             <span>{t('Nadpisy widgetů')}</span>
@@ -1703,7 +1850,7 @@
                       {@const sw = splitSwatch(swatchAt(p, n, 2))}
                       <i
                         class="look-{p.look} frame-{p.frame ?? 'none'}"
-                        style="--tint:{sw.background};--ink:{sw.ink ?? (p.look === 'filled' ? '#fff' : sw.background)};--keybg:{p.key ?? (p.look === 'filled' ? sw.background : '#2c2c2e')};--ornament:{p.ornament ?? 'rgba(255,255,255,0.32)'}"
+                        style="--tint:{sw.background};--ink:{sw.ink ?? (p.look === 'filled' ? '#fff' : sw.background)};--keybg:{p.key ?? (p.look === 'filled' ? sw.background : '#2c2c2e')};--ornament:{p.ornament ?? 'rgba(255,255,255,0.32)'};--bezel:{p.edge ?? sw.ink ?? sw.background}"
                       >
                         <Ornament kind={p.skin ?? 'none'} />
                         <b><Glyph name={icon} size={14} stroke={p.stroke ?? 2} /></b>
@@ -1813,7 +1960,12 @@
                   <button class="btn" onclick={() => moveKey(-1)} disabled={picked === 0}>{t('← Posunout')}</button>
                   <button class="btn" onclick={() => moveKey(1)} disabled={picked >= keys.length - 1}>{t('Posunout →')}</button>
                   <button class="btn danger" onclick={removeKey}>{t('Smazat')}</button>
+                  <button class="btn primary" style="margin-left:auto" onclick={() => (appsOpen = appsOpen === 'top' ? '' : 'top')}>{t('Spouštět aplikaci…')}</button>
                 </div>
+                {#if appsOpen === 'top'}
+                  {@render appList(key.action.do === 'launch' ? key.action.target : '')}
+                  <p class="hint first">{@html t('Vyber aplikaci a tlačítko ji bude spouštět. Popisek a ikona se doplní samy.')}</p>
+                {/if}
                 <label class="row">
                   <span>{t('Popisek')}</span>
                   <input class="wide" type="text" value={key.label} oninput={(e) => (key.label = str(e))} />
@@ -1928,22 +2080,44 @@
                 </label>
                 {#if key.action.do === 'launch'}
                   {@const a = key.action}
-                  <label class="row">
-                    <span>{t('Cíl')}</span>
-                    <input class="wide" type="text" placeholder={t('program, soubor, https://… nebo spotify:')} value={a.target} onchange={(e) => (a.target = str(e))} />
-                  </label>
-                  <label class="row">
-                    <span>{t('Parametry')}</span>
-                    <input
-                      class="wide"
-                      type="text"
-                      value={a.args ?? ''}
-                      onchange={(e) => {
-                        if (str(e)) a.args = str(e);
-                        else delete a.args;
-                      }}
-                    />
-                  </label>
+                  {@const chosen = apps?.find((app) => app.target === a.target)}
+                  {@const listed = appsOpen === 'action' || (!a.target && appsOpen !== 'top')}
+                  <div class="row top">
+                    <span>{t('Spustit')}</span>
+                    <div class="picker">
+                      <button class="btn app-chosen" onclick={() => (appsOpen = listed ? '' : 'action')} disabled={!a.target && listed}>
+                        {#if chosen}
+                          <Glyph name={iconFor(chosen) ?? 'app-window'} size={16} />
+                          <span>{chosen.name}</span>
+                        {:else}
+                          <span>{a.target ? t('Vlastní cíl') : t('Vybrat aplikaci…')}</span>
+                        {/if}
+                        <Glyph name="chevron-down" size={14} />
+                      </button>
+                      {#if listed}
+                        {@render appList(a.target)}
+                      {/if}
+                    </div>
+                  </div>
+                  <details class="manual" open={!!a.target && !chosen && apps !== null}>
+                    <summary>{t('Web, soubor nebo vlastní příkaz')}</summary>
+                    <label class="row">
+                      <span>{t('Cíl')}</span>
+                      <input class="wide" type="text" placeholder={t('program, soubor, https://… nebo spotify:')} value={a.target} onchange={(e) => (a.target = str(e))} />
+                    </label>
+                    <label class="row">
+                      <span>{t('Parametry')}</span>
+                      <input
+                        class="wide"
+                        type="text"
+                        value={a.args ?? ''}
+                        onchange={(e) => {
+                          if (str(e)) a.args = str(e);
+                          else delete a.args;
+                        }}
+                      />
+                    </label>
+                  </details>
                 {:else if key.action.do === 'keys'}
                   {@const a = key.action}
                   <label class="row">
@@ -2952,6 +3126,29 @@
     border-width: 2px;
     box-shadow: 2px 2px 0 #111;
   }
+  .sample .bezel {
+    border: 2px solid var(--s-line) !important;
+  }
+  .sample .s-card.bezel {
+    box-shadow:
+      inset 0 0 0 1px var(--s-card),
+      inset 0 0 0 2px var(--s-line);
+  }
+  /* The dotted second tone of a one-colour screen. */
+  .sample.dither::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background-image: conic-gradient(var(--s-ink) 25%, transparent 0);
+    background-size: 4px 4px;
+    opacity: 0.55;
+  }
+  .sample > span {
+    position: relative;
+  }
 
   /* Wallpapers */
   .walls {
@@ -3089,6 +3286,66 @@
   .icons button.on {
     background: var(--e-accent);
     color: var(--e-accent-ink);
+  }
+  /* The apps installed on the computer, one per line. */
+  .app-panel {
+    margin: 8px 0 4px;
+  }
+  .apps {
+    display: flex;
+    flex-direction: column;
+    max-height: 264px;
+    overflow-y: auto;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--e-raise);
+    border: 1px solid var(--e-line2);
+  }
+  .apps button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: none;
+    padding: 6px 9px;
+    border-radius: 7px;
+    text-align: left;
+    color: var(--e-dim);
+  }
+  .apps button span,
+  .app-chosen span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .apps button:hover {
+    background: var(--e-raise2);
+    color: var(--e-text);
+  }
+  .apps button.on {
+    background: var(--e-accent);
+    color: var(--e-accent-ink);
+  }
+  .apps .none {
+    margin: 0;
+    padding: 8px 9px;
+  }
+  .row .app-chosen {
+    display: flex;
+    gap: 8px;
+    max-width: 100%;
+    margin-left: 0;
+  }
+  .manual {
+    border-bottom: 1px solid var(--e-line);
+  }
+  .manual summary {
+    padding: 11px 0;
+    color: var(--e-dim);
+    cursor: pointer;
+  }
+  .manual .row:last-child {
+    border-bottom: 0;
   }
   /* A row of icons doing their motions, under the setting. */
   .motion-demo {
@@ -3253,6 +3510,12 @@
     border: 2px solid #111;
     box-shadow: 2px 2px 0 #111;
     overflow: visible;
+  }
+  .pack-keys i.frame-bezel {
+    border: 2px solid var(--bezel);
+    box-shadow:
+      inset 0 0 0 1px var(--keybg),
+      inset 0 0 0 2px var(--ink);
   }
   .pack-keys i.frame-brackets {
     border-color: transparent;

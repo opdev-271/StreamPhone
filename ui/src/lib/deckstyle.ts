@@ -22,13 +22,14 @@ export type Skin =
   | 'halftone'
   | 'speedlines'
   | 'hazard'
-  | 'circuit';
-export type Frame = 'none' | 'bevel' | 'outline' | 'glow' | 'inset' | 'double' | 'ink' | 'brackets';
+  | 'circuit'
+  | 'dither';
+export type Frame = 'none' | 'bevel' | 'outline' | 'glow' | 'inset' | 'double' | 'ink' | 'brackets' | 'bezel';
 export type Shape = 'rounded' | 'squircle' | 'circle' | 'square' | 'cut' | 'pill';
 export type Gap = 'tight' | 'normal' | 'loose';
 
-export const skins: Skin[] = ['none', 'clouds', 'waves', 'hills', 'sparkles', 'bubbles', 'stars', 'hearts', 'petals', 'grid', 'scanlines', 'stripes', 'dots', 'halftone', 'speedlines', 'hazard', 'circuit'];
-export const frames: Frame[] = ['none', 'bevel', 'outline', 'glow', 'inset', 'double', 'ink', 'brackets'];
+export const skins: Skin[] = ['none', 'clouds', 'waves', 'hills', 'sparkles', 'bubbles', 'stars', 'hearts', 'petals', 'grid', 'scanlines', 'stripes', 'dots', 'halftone', 'dither', 'speedlines', 'hazard', 'circuit'];
+export const frames: Frame[] = ['none', 'bevel', 'outline', 'glow', 'inset', 'double', 'ink', 'brackets', 'bezel'];
 export const shapes: Shape[] = ['rounded', 'squircle', 'circle', 'pill', 'square', 'cut'];
 export const gaps: Gap[] = ['tight', 'normal', 'loose'];
 export const gapScale: Record<Gap, number> = { tight: 0.35, normal: 1, loose: 1.8 };
@@ -54,6 +55,8 @@ export interface KeyPack {
   ornament?: string;
   /** Background of every key, for looks that keep the key itself neutral. */
   key?: string;
+  /** Colour of the outline where it is not the key's own (the `bezel` frame). */
+  edge?: string;
 }
 
 /**
@@ -66,6 +69,15 @@ export const packs: Record<string, KeyPack> = {
   hud: { look: 'glyph', colors: ['#ffffff'], skin: 'hazard', frame: 'brackets', shape: 'square', stroke: 1.6, key: '#050505', ornament: 'rgba(255,255,255,0.85)' },
   crt: { look: 'filled', colors: [['#7dff4f', '#031003'], ['#0b260a', '#7dff4f']], skin: 'scanlines', frame: 'none', shape: 'square', stroke: 2.2, ornament: 'rgba(0,0,0,0.2)' },
   mecha: { look: 'tinted', colors: ['#9bff3c', '#ff8a1f', '#b06bff'], skin: 'hazard', frame: 'outline', shape: 'cut', stroke: 2, ornament: 'rgba(255,255,255,0.16)' },
+  // Retro displays: every other key is the same two colours the other way
+  // round, like a pressed segment on a liquid crystal.
+  lcd: { look: 'filled', colors: [['#b6bca7', '#23261f'], ['#23261f', '#b6bca7']], skin: 'none', frame: 'bezel', shape: 'rounded', stroke: 2.4, edge: '#23261f' },
+  lcdnight: { look: 'filled', colors: [['#1d201a', '#b6bca7'], ['#b6bca7', '#1d201a']], skin: 'none', frame: 'bezel', shape: 'rounded', stroke: 2.4, edge: '#b6bca7' },
+  pocket: { look: 'filled', colors: [['#9bbc0f', '#0f380f'], ['#306230', '#9bbc0f']], skin: 'dither', frame: 'bezel', shape: 'square', stroke: 2.6, edge: '#0f380f', ornament: 'var(--ink)' },
+  backlit: { look: 'filled', colors: [['#8eeede', '#0a2d31'], ['#0a2d31', '#8eeede']], skin: 'none', frame: 'bezel', shape: 'rounded', stroke: 2.4, edge: '#0a2d31' },
+  amber: { look: 'filled', colors: [['#f8b63c', '#2e1700'], ['#2e1700', '#f8b63c']], skin: 'none', frame: 'bezel', shape: 'rounded', stroke: 2.4, edge: '#2e1700' },
+  plasma: { look: 'glyph', colors: ['#ff6a1f'], skin: 'grid', frame: 'bezel', shape: 'square', stroke: 2, key: '#150500', edge: '#ff6a1f', ornament: 'rgba(255,106,31,0.14)' },
+  onebit: { look: 'filled', colors: [['#ffffff', '#000000'], ['#000000', '#ffffff']], skin: 'dither', frame: 'ink', shape: 'square', stroke: 2.4, ornament: 'var(--ink)' },
   // Anime: cherry blossom, a comic page, the evening sky, city pop.
   sakura: { look: 'filled', colors: [['#ffd3e2', '#b23a6b'], ['#ffffff', '#e0578f']], skin: 'petals', frame: 'bevel', shape: 'squircle', stroke: 1.8, ornament: 'rgba(255,110,165,0.5)' },
   manga: { look: 'filled', colors: [['#ffffff', '#111111'], ['#ffe14d', '#111111'], ['#ffffff', '#111111'], ['#e60012', '#ffffff']], skin: 'halftone', frame: 'ink', shape: 'rounded', stroke: 2.6, ornament: 'rgba(0,0,0,0.3)' },

@@ -54,6 +54,7 @@
     if (label) vars.push(`--label:${label}`);
     const ornament = color(c.ornament as string) ?? pack?.ornament;
     if (ornament) vars.push(`--ornament:${ornament}`);
+    if (pack?.edge) vars.push(`--bezel:${pack.edge}`);
     vars.push(`--icon:${iconSize}vmin`);
     return vars.join(';');
   }
@@ -238,6 +239,14 @@
   .frame-ink.key {
     margin: 0 0.7vmin 0.7vmin 0;
   }
+  /* A segment of a liquid crystal: a heavy outline and a thin line inside it. */
+  .frame-bezel {
+    --edge: var(--bezel, var(--ink, var(--tint)));
+    border: 0.5vmin solid var(--edge);
+    box-shadow:
+      inset 0 0 0 0.3vmin var(--face),
+      inset 0 0 0 0.5vmin var(--ink, var(--tint));
+  }
   /* Brackets in the corners, the key itself stays bare. */
   .frame-brackets {
     --b: var(--tint);
@@ -336,7 +345,8 @@
     --label-default: rgba(255, 255, 255, 0.92);
   }
   /* Flat looks keep their colour flat. */
-  .filled.frame-ink {
+  .filled.frame-ink,
+  .frame-bezel {
     --key-sheen: none;
   }
   .filled.frame-none,

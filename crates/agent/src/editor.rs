@@ -30,6 +30,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/info", get(info))
         .route("/api/pairing", get(pairing_info).post(pairing_renew))
         .route("/api/firewall", post(open_firewall))
+        .route("/api/apps", get(apps))
         .route("/api/discord", get(discord_bot).put(discord_token).delete(discord_forget))
         .route("/api/discord/open", post(discord_open))
         .route("/api/update", get(update_state))
@@ -178,6 +179,16 @@ async fn open_firewall(State(app): State<Arc<App>>) -> Response {
         Ok(Ok(())) => Json(json!({ "ok": true })).into_response(),
         Ok(Err(err)) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()).into_response(),
         Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()).into_response(),
+    }
+}
+
+/// The apps installed on this computer, for choosing what a key opens from a
+/// list instead of typing a path.
+async fn apps() -> Response {
+    match tokio::task::spawn_blocking(crate::platform::apps).await {
+        Ok(Ok(list)) => Json(list).into_response(),
+        Ok(Err(err)) => failure(StatusCode::INTERNAL_SERVER_ERROR, format!("{err:#}")),
+        Err(err) => failure(StatusCode::INTERNAL_SERVER_ERROR, err),
     }
 }
 

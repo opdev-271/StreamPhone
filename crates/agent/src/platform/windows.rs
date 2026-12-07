@@ -13,17 +13,17 @@ use windows::Storage::Streams::DataReader;
 use windows::Win32::Foundation::{BOOL, HWND, LPARAM, WPARAM};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
-use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
+use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED};
 use windows::Win32::System::Shutdown::LockWorkStation;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY,
 };
-use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::Shell::{BHID_EnumItems, IEnumShellItems, IShellItem, SHCreateItemFromParsingName, ShellExecuteW, SIGDN, SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING};
 use windows::Win32::UI::WindowsAndMessaging::{
     MessageBoxW, IDYES, MB_DEFBUTTON2, MB_ICONQUESTION, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, PostMessageW, HWND_BROADCAST, SC_MONITORPOWER, SW_HIDE, SW_SHOWNORMAL, WM_SYSCOMMAND,
 };
 
-use super::{expand_env, MediaCmd};
+use super::{expand_env, tidy_apps, AppEntry, MediaCmd};
 use crate::protocol::{MediaNow, Volume};
 
 /// Blocking-pool threads are reused, so this is called at the top of every
@@ -180,6 +180,55 @@ pub fn launch(target: &str, args: Option<&str>) -> Result<()> {
     } else {
         Err(anyhow!("could not open \"{target}\" (code {})", result.0 as usize))
     }
+}
+
+/// One of the names of an item in a shell folder. The system hands the text
+/// over to be freed.
+fn item_name(item: &IShellItem, kind: SIGDN) -> Option<String> {
+    unsafe {
+        let text = item.GetDisplayName(kind).ok()?;
+        let name = text.to_string().ok();
+        CoTaskMemFree(Some(text.0 as *const _));
+        name
+    }
+}
+
+/// What a key opens to start the app with this id from the Start menu's list.
+fn app_target(id: &str) -> String {
+    // A full parsing name starts with the folder's own id: keep the app's part.
+    let id = match id.strip_prefix("::{").and_then(|rest| rest.split_once("}\\")) {
+        Some((_, own)) => own,
+        None => id,
+    };
+    // Games put there by a launcher are links of that launcher (steam://…).
+    if id.contains("://") {
+        id.to_owned()
+    } else {
+        format!("shell:AppsFolder\\{id}")
+    }
+}
+
+/// Everything in the Start menu's list of apps: desktop programs, apps from
+/// the Store and the games launchers add to it.
+pub fn apps() -> Result<Vec<AppEntry>> {
+    com_init();
+    let mut found = Vec::new();
+    unsafe {
+        let folder: IShellItem = SHCreateItemFromParsingName(w!("shell:AppsFolder"), None)?;
+        let items: IEnumShellItems = folder.BindToHandler(None, &BHID_EnumItems)?;
+        loop {
+            let mut next = [None::<IShellItem>];
+            let mut fetched = 0u32;
+            // The end of the list comes as "nothing fetched", error or not.
+            let _ = items.Next(&mut next, Some(&mut fetched));
+            let [Some(item)] = next else { break };
+            let (Some(name), Some(id)) = (item_name(&item, SIGDN_NORMALDISPLAY), item_name(&item, SIGDN_PARENTRELATIVEPARSING)) else {
+                continue;
+            };
+            found.push(AppEntry { name, target: app_target(&id) });
+        }
+    }
+    Ok(tidy_apps(found))
 }
 
 /// A yes/no question in front of everything else; "No" is the default, so a

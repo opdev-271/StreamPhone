@@ -10,12 +10,12 @@ An old Android phone as a touch panel for your computer. It connects with a USB 
 
 What it does:
 
-- **Buttons** like a stream deck: open programs, press key combinations, control music and volume, lock the PC. 26 ready-made key packs from pastel to neon, cyberpunk and manga, ornaments, frames and shapes, about 300 icons and 70 app logos, your own icons, text keys, up to 12 columns.
+- **Buttons** like a stream deck: open programs (picked from the list of apps installed on the computer), press key combinations, control music and volume, lock the PC. 33 ready-made key packs from pastel to neon, cyberpunk, manga and old one-colour displays, ornaments, frames and shapes, about 300 icons and 70 app logos, your own icons, text keys, up to 12 columns.
 - **Overview**: clock, media player with album art, system load, processes you can end, calendar.
 - **Work**: focus timer and to-do list.
 - **AI tools**: sessions of Claude Code, Codex and others, answering a permission request from the phone, local models in LM Studio and Ollama.
 - **Discord**: which of your friends are online, what they play and which voice channel they are in, through a bot of your own or a server's widget.
-- **Look**: 30 themes (cyberpunk, anime, cozy…) with scenes and screen effects, animated icons, wallpapers, see-through cards, your own font, night mode.
+- **Look**: 37 themes (cyberpunk, anime, retro displays, cozy…) with scenes and screen effects, animated icons, wallpapers, see-through cards, your own font, night mode.
 - **Editor** on the PC: drag-and-drop layout with a live preview of the phone, and a gallery of ready-made pages.
 - **Updates**: both apps look for a new version on GitHub; on Windows the editor installs it with one click.
 - **Languages**: English, Czech, Slovak, German, Polish, Spanish and French.
@@ -229,7 +229,7 @@ Button actions (`action.do`):
 
 | Action | Parameters |
 |---|---|
-| `launch` | `target` (a program, file, URL or a link such as `spotify:`), optionally `args` |
+| `launch` | `target` (a program, file, URL or a link such as `spotify:`), optionally `args`. In the editor an installed app is picked from a list, which writes `shell:AppsFolder\…` here: the app's entry in the Start menu, apps from the Store included. |
 | `keys` | `combo`, e.g. `ctrl+shift+esc` |
 | `media.play_pause`, `media.next`, `media.prev` | – |
 | `audio.mute_toggle`, `audio.set_volume` | `level` 0–1 |
@@ -441,7 +441,7 @@ Your own pictures and fonts go into `%APPDATA%\StreamPhone\assets` (created auto
 }
 ```
 
-Built-in themes: `cyberpunk` (a red console on black), `hud` (white on black, like a technical poster), `crt` (a green tube screen), `mecha` (a cockpit with warning stripes), `sakura` (cherry blossom, light), `manga` (a comic page, light), `twilight` (a town at dusk), `citypop` (a striped sun over a grid), `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (light), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (the three security looks: square panels, a monospaced face, a grid behind them), `glass`.
+Built-in themes: `cyberpunk` (a red console on black), `hud` (white on black, like a technical poster), `crt` (a green tube screen), `mecha` (a cockpit with warning stripes), `sakura` (cherry blossom, light), `manga` (a comic page, light), `twilight` (a town at dusk), `citypop` (a striped sun over a grid), `lcd` (the grey-green glass of a pocket organiser, light), `lcdnight` (the same glass, dark), `pocket` (the four olive shades of a pocket console), `backlit` and `amber` (a lit display), `plasma` (orange on black), `onebit` (black on white with dithering), `midnight` (default), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (light), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (the three security looks: square panels, a monospaced face, a grid behind them), `glass`.
 
 | Part | Items |
 |---|---|
@@ -450,7 +450,7 @@ Built-in themes: `cyberpunk` (a red console on black), `hud` (white on black, li
 | `card` | `opacity` 0–1, `blur` (frosted glass under the card), `radius` (0 = square), `border`, `depth` (sheen and shadow) |
 | `font` | `family` (a font on the phone), `file` (a `.ttf`, `.otf`, `.woff` or `.woff2` file) |
 | `gap` | the space between widgets |
-| `fx` | what gives a theme its character. `scene`: a drawing behind the widgets (`kanji`, `hud`, `tube`, `hazard`, `retrowave`, `sakura`, `speedlines`, `twilight`, `none`); it shows in the gaps and through see-through cards, and a wallpaper of your own replaces it. `overlay`: drawn over the screen (`scanlines`, `crt`, `halftone`, `grain`, `none`). `corners`: `plain`, `cut`, `brackets`. `ink`: thick outlines with a hard shadow. `glow` 0–1: glowing text. `labels`: how widget headings are written (`plain`, `slashes`, `brackets`, `dashes`, `prompt`). `motion`: `false` stops falling petals and the like, for a slow phone. |
+| `fx` | what gives a theme its character. `scene`: a drawing behind the widgets (`kanji`, `hud`, `tube`, `hazard`, `retrowave`, `dither`, `sakura`, `speedlines`, `twilight`, `none`); it shows in the gaps and through see-through cards, and a wallpaper of your own replaces it. `overlay`: drawn over the screen (`scanlines`, `crt`, `lcd`, `halftone`, `grain`, `none`). `corners`: `plain`, `cut`, `brackets`. `ink`: thick outlines with a hard shadow. `bezel`: a heavy outline with a thin line inside it, as on an old display. `glow` 0–1: glowing text. `labels`: how widget headings are written (`plain`, `slashes`, `brackets`, `dashes`, `prompt`). `motion`: `false` stops falling petals and the like, for a slow phone. |
 
 Save your own named themes under `themes` and use them by name:
 
@@ -480,11 +480,11 @@ Deck (`config`):
 
 | Option | Meaning |
 |---|---|
-| `pack` | a ready-made style with its own palette: `cyberpunk`, `hud`, `crt`, `mecha`, `sakura`, `manga`, `twilight`, `citypop`, `cotton`, `lavender`, `sage`, `ocean`, `peach`, `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Two-tone packs alternate a light and a dark key like a checkerboard. |
+| `pack` | a ready-made style with its own palette: `lcd`, `lcdnight`, `pocket`, `backlit`, `amber`, `plasma`, `onebit`, `cyberpunk`, `hud`, `crt`, `mecha`, `sakura`, `manga`, `twilight`, `citypop`, `cotton`, `lavender`, `sage`, `ocean`, `peach`, `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Two-tone packs alternate a light and a dark key like a checkerboard. |
 | `packColors` | `true`: the pack's colours win over the colours set on single keys (the editor's **Match the buttons to the theme** sets it) |
 | `look` | `icon`, `glyph`, `tinted`, `filled` (see the button table) |
-| `skin` | an ornament drawn into each key: `clouds`, `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `petals`, `grid`, `scanlines`, `stripes`, `dots`, `halftone`, `speedlines`, `hazard`, `circuit` |
-| `frame` | `bevel` (a glossy rim), `outline`, `glow` (neon), `inset`, `double`, `ink` (a comic outline), `brackets` (marks in the corners) |
+| `skin` | an ornament drawn into each key: `clouds`, `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `petals`, `grid`, `scanlines`, `stripes`, `dots`, `halftone`, `dither`, `speedlines`, `hazard`, `circuit` |
+| `frame` | `bevel` (a glossy rim), `outline`, `glow` (neon), `inset`, `double`, `ink` (a comic outline), `brackets` (marks in the corners), `bezel` (a display segment: an outline with a thin line inside) |
 | `shape` | `rounded`, `squircle`, `circle`, `pill`, `square`, `cut` (two corners cut off) |
 | `stroke` | line width of the icons, e.g. `1.4` (thin) to `2.8` (bold) |
 | `iconScale` | icon size in per cent of the automatic one; `iconSize` sets it in `vmin` |

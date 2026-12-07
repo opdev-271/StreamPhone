@@ -2,7 +2,8 @@
   import type { Overlay } from './theme';
 
   // What a theme draws over everything: the lines of a screen, the curve of a
-  // tube, the dots of printed paper, film grain. Touches pass through it.
+  // tube, the pixels of a liquid crystal, the dots of printed paper, film
+  // grain. Touches pass through it.
   let { kind, fixed = false, motion = true }: { kind: Overlay; fixed?: boolean; motion?: boolean } = $props();
 </script>
 
@@ -54,6 +55,22 @@
     to {
       transform: translate3d(0, 20%, 0);
     }
+  }
+  /* Fine gaps between pixels in the colour of the glass, and the shadow the
+     frame of the screen throws on it. */
+  .lcd {
+    background-image: linear-gradient(var(--bg) 0.5px, transparent 0.5px), linear-gradient(90deg, var(--bg) 0.5px, transparent 0.5px);
+    background-size: 2px 2px;
+    opacity: 0.5;
+  }
+  .lcd::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-shadow: inset 0 0 7vmin rgba(0, 0, 0, 0.45);
   }
   .halftone {
     background-image: radial-gradient(rgba(0, 0, 0, 0.2) 30%, transparent 33%);

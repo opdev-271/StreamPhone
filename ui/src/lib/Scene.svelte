@@ -76,6 +76,12 @@
       <span class="lane" style="left:{x}%;--delay:-{delay}s;--time:{time}s;--at:{at}%"><i class="petal" style="width:{size}vmin;height:{size * 0.72}vmin"></i></span>
     {/each}
   </div>
+{:else if kind === 'dither'}
+  <div class="scene dither" aria-hidden="true">
+    <i class="dots"></i>
+    <i class="band top"></i>
+    <i class="band bottom"></i>
+  </div>
 {:else if kind === 'speedlines'}
   <div class="scene speed" aria-hidden="true">
     <i class="lines"></i>
@@ -171,6 +177,37 @@
     height: 0.25vmin;
     background: var(--accent);
     opacity: 0.6;
+  }
+
+  /* ---- A one-colour screen: a second tone made of single dots, a darker
+     one of a checkerboard along the top and bottom edges ---- */
+  .dither {
+    --px: 2px;
+    --ink: var(--text);
+  }
+  .dither .dots {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background-image: conic-gradient(var(--ink) 25%, transparent 0);
+    background-size: calc(var(--px) * 2) calc(var(--px) * 2);
+    opacity: 0.55;
+  }
+  .dither .band {
+    left: 0;
+    right: 0;
+    height: 5vmin;
+    background-image: repeating-conic-gradient(var(--ink) 0% 25%, transparent 0% 50%);
+    background-size: calc(var(--px) * 2) calc(var(--px) * 2);
+    opacity: 0.55;
+  }
+  .dither .band.top {
+    top: 0;
+    height: 1.4vmin;
+  }
+  .dither .band.bottom {
+    bottom: 0;
   }
 
   /* ---- A type sheet: registration marks, a hollow numeral, stripes ---- */

@@ -47,14 +47,14 @@ export interface FontLook {
 }
 
 export type Corners = 'plain' | 'cut' | 'brackets';
-export type Overlay = 'none' | 'scanlines' | 'crt' | 'halftone' | 'grain';
+export type Overlay = 'none' | 'scanlines' | 'crt' | 'halftone' | 'grain' | 'lcd';
 export type Labels = 'plain' | 'slashes' | 'brackets' | 'dashes' | 'prompt';
-export type SceneKind = 'none' | 'kanji' | 'hud' | 'tube' | 'sakura' | 'speedlines' | 'twilight' | 'hazard' | 'retrowave';
+export type SceneKind = 'none' | 'kanji' | 'hud' | 'tube' | 'sakura' | 'speedlines' | 'twilight' | 'hazard' | 'retrowave' | 'dither';
 
 export const cornerKinds: Corners[] = ['plain', 'cut', 'brackets'];
-export const overlayKinds: Overlay[] = ['none', 'scanlines', 'crt', 'halftone', 'grain'];
+export const overlayKinds: Overlay[] = ['none', 'scanlines', 'crt', 'lcd', 'halftone', 'grain'];
 export const labelKinds: Labels[] = ['plain', 'slashes', 'brackets', 'dashes', 'prompt'];
-export const sceneKinds: SceneKind[] = ['none', 'kanji', 'hud', 'tube', 'hazard', 'retrowave', 'sakura', 'speedlines', 'twilight'];
+export const sceneKinds: SceneKind[] = ['none', 'kanji', 'hud', 'tube', 'hazard', 'retrowave', 'dither', 'sakura', 'speedlines', 'twilight'];
 
 /** What gives a theme its character beyond colours: a console, a comic page, a tube screen. */
 export interface Fx {
@@ -62,6 +62,8 @@ export interface Fx {
   corners?: Corners;
   /** Thick outlines with a hard shadow, like the panels of a comic. */
   ink?: boolean;
+  /** A heavy outline with a thin line inside it, like the windows of a pocket organiser. */
+  bezel?: boolean;
   /** 0–1: text glows like on a tube screen. */
   glow?: number;
   /** Drawn over the whole screen. */
@@ -126,7 +128,7 @@ const midnight: Theme = {
   card: { opacity: 1, blur: 0, radius: 4.2, border: true, depth: true },
   font: {},
   gap: 2,
-  fx: { corners: 'plain', ink: false, glow: 0, overlay: 'none', labels: 'plain', scene: 'none', motion: true },
+  fx: { corners: 'plain', ink: false, bezel: false, glow: 0, overlay: 'none', labels: 'plain', scene: 'none', motion: true },
 };
 
 const MONO = "'Cascadia Mono', 'JetBrains Mono', 'Roboto Mono', Consolas, monospace";
@@ -220,6 +222,62 @@ export const presets: Record<string, ThemeDef> = {
     font: { family: NARROW },
     fx: { corners: 'cut', labels: 'brackets', scene: 'hazard' },
   },
+  // Retro displays: one ink on one glass, a double outline around every panel
+  // and dithering where a second tone is needed. The plain liquid crystal of a
+  // pocket organiser first.
+  lcd: {
+    colors: { bg: '#a3a995', card: '#b6bca7', cardHi: '#9ba18d', line: '#23261f', text: '#23261f', dim: '#3d4136', mute: '#555a4b', accent: '#23261f', ok: '#23261f', warn: '#23261f', bad: '#23261f' },
+    card: { radius: 1.6, depth: false },
+    gap: 2.2,
+    fx: { bezel: true, overlay: 'lcd', scene: 'dither' },
+  },
+  // The same glass turned around: light segments on a dark screen.
+  lcdnight: {
+    colors: { bg: '#161813', card: '#1d201a', cardHi: '#33372d', line: '#b6bca7', text: '#b6bca7', dim: '#959b87', mute: '#70755f', accent: '#b6bca7', ok: '#b6bca7', warn: '#b6bca7', bad: '#b6bca7' },
+    card: { radius: 1.6, depth: false },
+    gap: 2.2,
+    fx: { bezel: true, overlay: 'lcd', scene: 'dither' },
+  },
+  // Four shades of olive, the screen of a pocket console.
+  pocket: {
+    colors: { bg: '#8bac0f', card: '#9bbc0f', cardHi: '#8bac0f', line: '#0f380f', text: '#0f380f', dim: '#234f1f', mute: '#306230', accent: '#0f380f', ok: '#0f380f', warn: '#306230', bad: '#0f380f' },
+    card: { radius: 0.6, depth: false },
+    gap: 2.2,
+    font: { family: MONO },
+    fx: { bezel: true, overlay: 'lcd', scene: 'dither' },
+  },
+  // A blue-green backlight behind the glass.
+  backlit: {
+    colors: { bg: '#63d2c2', card: '#8eeede', cardHi: '#6fd9c9', line: '#0a2d31', text: '#0a2d31', dim: '#1c4f54', mute: '#2f6f72', accent: '#0a2d31', ok: '#0a2d31', warn: '#0a2d31', bad: '#0a2d31' },
+    background: { fill: 'radial-gradient(ellipse at 50% 45%, #9df6e6 0%, #4fc0b1 100%)' },
+    card: { radius: 1.6, depth: false },
+    gap: 2.2,
+    fx: { bezel: true, overlay: 'lcd', scene: 'dither' },
+  },
+  // An amber one.
+  amber: {
+    colors: { bg: '#e79c22', card: '#f8b63c', cardHi: '#e5a02a', line: '#2e1700', text: '#2e1700', dim: '#583206', mute: '#7d4d0c', accent: '#2e1700', ok: '#2e1700', warn: '#2e1700', bad: '#2e1700' },
+    background: { fill: 'radial-gradient(ellipse at 50% 45%, #ffc552 0%, #dc8f18 100%)' },
+    card: { radius: 1.6, depth: false },
+    gap: 2.2,
+    fx: { bezel: true, overlay: 'lcd', scene: 'dither' },
+  },
+  // The orange gas-plasma screen of an early portable computer.
+  plasma: {
+    colors: { bg: '#0b0200', card: '#150500', cardHi: '#3a1200', line: '#ff6a1f', text: '#ff7a2a', dim: '#d6571a', mute: '#96380f', accent: '#ff6a1f', ok: '#ff7a2a', warn: '#ffb347', bad: '#ff3b1f' },
+    background: { fill: 'radial-gradient(ellipse at 50% 50%, #2a0a00 0%, #0b0200 75%)' },
+    card: { opacity: 0.85, radius: 0.4, depth: false },
+    font: { family: MONO },
+    fx: { bezel: true, glow: 0.4, overlay: 'lcd', labels: 'brackets' },
+  },
+  // One bit per pixel: black on white, grey made of a checkerboard.
+  onebit: {
+    colors: { bg: '#ffffff', card: '#ffffff', cardHi: '#d9d9d9', line: '#000000', text: '#000000', dim: '#2b2b2b', mute: '#5c5c5c', accent: '#000000', ok: '#000000', warn: '#000000', bad: '#000000' },
+    card: { radius: 0.5, depth: false },
+    gap: 2.6,
+    font: { family: "Geneva, Verdana, 'DejaVu Sans', sans-serif" },
+    fx: { ink: true, scene: 'dither' },
+  },
   // Anime looks. Cherry blossom: a pale spring sky with petals coming down.
   sakura: {
     colors: { bg: '#ffe9f1', card: '#ffffff', cardHi: '#ffdbe8', line: '#f3a9c466', text: '#5b2a3f', dim: '#96566f', mute: '#bd8ca1', accent: '#ff5c9a', ok: '#2fae82', warn: '#e8932a', bad: '#e5484d' },
@@ -308,6 +366,7 @@ export const presetNames = Object.keys(presets);
 export const presetGroups: [group: string, names: string[]][] = [
   ['basic', ['midnight', 'graphite', 'mono', 'glass', 'paper', 'ocean', 'forest', 'sunset', 'rose', 'coffee', 'luxe']],
   ['cyber', ['cyberpunk', 'hud', 'crt', 'mecha', 'terminal', 'neon', 'cyber', 'redteam', 'blueteam']],
+  ['retro', ['lcd', 'lcdnight', 'pocket', 'backlit', 'amber', 'plasma', 'onebit']],
   ['anime', ['sakura', 'manga', 'twilight', 'citypop']],
   ['cozy', ['cotton', 'lavender', 'sage', 'peach', 'nightsky', 'candy']],
 ];
@@ -471,6 +530,11 @@ function fxVars(theme: Theme): Record<string, string> {
     vars['--line-w'] = '0.5vmin';
     vars['--sheen'] = 'none';
     vars['--shadow'] = `0.9vmin 0.9vmin 0 ${edge}`;
+  } else if (fx.bezel) {
+    // The outline, a gap in the card's own colour, then a thin line.
+    vars['--line-w'] = '0.5vmin';
+    vars['--sheen'] = 'none';
+    vars['--shadow'] = `inset 0 0 0 0.3vmin ${c.card}, inset 0 0 0 0.5vmin ${edge}`;
   } else {
     vars['--line-w'] = '1px';
   }

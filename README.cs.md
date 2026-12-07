@@ -10,12 +10,12 @@ Starý Android telefon jako dotykový panel k počítači. Připojuje se USB kab
 
 Co umí:
 
-- **Tlačítka** jako na stream decku: spouštění programů, klávesové zkratky, ovládání hudby a hlasitosti, zamknutí PC. 26 hotových sad tlačítek od pastelových po neonové, cyberpunk a mangu, ozdoby, rámečky a tvary, asi 300 ikon a 70 log aplikací, vlastní ikony, textové klávesy, až 12 sloupců.
+- **Tlačítka** jako na stream decku: spouštění programů (vybereš je ze seznamu aplikací nainstalovaných v počítači), klávesové zkratky, ovládání hudby a hlasitosti, zamknutí PC. 33 hotových sad tlačítek od pastelových po neonové, cyberpunk, mangu a staré jednobarevné displeje, ozdoby, rámečky a tvary, asi 300 ikon a 70 log aplikací, vlastní ikony, textové klávesy, až 12 sloupců.
 - **Přehled**: hodiny, přehrávač s obalem alba, vytížení počítače, procesy s možností ukončení, kalendář.
 - **Práce**: časovač soustředění a seznam úkolů.
 - **AI nástroje**: relace Claude Code, Codexu a dalších, odpověď na žádost o povolení z telefonu, lokální modely v LM Studiu a Ollamě.
 - **Discord**: kdo z tvých přátel je online, co hraje a v jakém hlasovém kanálu sedí, přes vlastního bota nebo widget serveru.
-- **Vzhled**: 30 motivů (cyberpunk, anime, útulné…) se scénami a efekty obrazu, animované ikony, tapety, průhledné karty, vlastní písmo, noční režim.
+- **Vzhled**: 37 motivů (cyberpunk, anime, retro displeje, útulné…) se scénami a efekty obrazu, animované ikony, tapety, průhledné karty, vlastní písmo, noční režim.
 - **Editor** v prohlížeči na PC: rozložení přetahováním, živý náhled telefonu a galerie hotových stránek.
 - **Aktualizace**: obě aplikace samy hledají novou verzi na GitHubu; ve Windows ji editor nainstaluje jedním kliknutím.
 - **Jazyky**: angličtina, čeština, slovenština, němčina, polština, španělština a francouzština.
@@ -229,7 +229,7 @@ Akce tlačítek (`action.do`):
 
 | Akce | Parametry |
 |---|---|
-| `launch` | `target` (program, soubor, URL nebo odkaz jako `spotify:`), volitelně `args` |
+| `launch` | `target` (program, soubor, URL nebo odkaz jako `spotify:`), volitelně `args`. V editoru se nainstalovaná aplikace vybírá ze seznamu a sem se zapíše `shell:AppsFolder\…`: položka aplikace v nabídce Start, včetně aplikací ze Storu. |
 | `keys` | `combo`, např. `ctrl+shift+esc` |
 | `media.play_pause`, `media.next`, `media.prev` | – |
 | `audio.mute_toggle`, `audio.set_volume` | `level` 0–1 |
@@ -440,7 +440,7 @@ Vlastní obrázky a písma patří do složky `%APPDATA%\StreamPhone\assets` (vy
 }
 ```
 
-Vestavěné motivy: `cyberpunk` (červená konzole na černé), `hud` (bílá na černé jako technický plakát), `crt` (zelená stará obrazovka), `mecha` (kokpit s výstražnými pruhy), `sakura` (třešňové květy, světlý), `manga` (stránka komiksu, světlý), `twilight` (město za soumraku), `citypop` (pruhované slunce nad mřížkou), `midnight` (výchozí), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (světlý), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (tři bezpečnostní vzhledy: hranaté panely, neproporcionální písmo, mřížka v pozadí), `glass`.
+Vestavěné motivy: `cyberpunk` (červená konzole na černé), `hud` (bílá na černé jako technický plakát), `crt` (zelená stará obrazovka), `mecha` (kokpit s výstražnými pruhy), `sakura` (třešňové květy, světlý), `manga` (stránka komiksu, světlý), `twilight` (město za soumraku), `citypop` (pruhované slunce nad mřížkou), `lcd` (šedozelené sklo kapesního diáře, světlý), `lcdnight` (totéž sklo, tmavý), `pocket` (čtyři olivové odstíny kapesní konzole), `backlit` a `amber` (podsvícený displej), `plasma` (oranžová na černé), `onebit` (černá na bílé s pixelovým rastrem), `midnight` (výchozí), `graphite`, `ocean`, `forest`, `sunset`, `rose`, `paper` (světlý), `terminal`, `neon`, `cyber`, `redteam`, `blueteam`, `cotton`, `lavender`, `sage`, `peach`, `nightsky`, `candy`, `mono`, `coffee`, `luxe` (tři bezpečnostní vzhledy: hranaté panely, neproporcionální písmo, mřížka v pozadí), `glass`.
 
 | Část | Položky |
 |---|---|
@@ -449,7 +449,7 @@ Vestavěné motivy: `cyberpunk` (červená konzole na černé), `hud` (bílá na
 | `card` | `opacity` 0–1 (průhlednost karet), `blur` (matné sklo pod kartou), `radius` (zaoblení, 0 = hranaté), `border`, `depth` (lesk a stín) |
 | `font` | `family` (písmo v telefonu), `file` (soubor `.ttf`, `.otf`, `.woff`, `.woff2`) |
 | `gap` | mezera mezi widgety |
-| `fx` | co dává motivu charakter. `scene`: kresba za widgety (`kanji`, `hud`, `tube`, `hazard`, `retrowave`, `sakura`, `speedlines`, `twilight`, `none`); je vidět v mezerách a přes průhledné karty, vlastní tapeta ji nahradí. `overlay`: efekt přes celý obraz (`scanlines`, `crt`, `halftone`, `grain`, `none`). `corners`: rohy karet (`plain`, `cut` zkosené, `brackets` rohové značky). `ink`: tlustý obrys s tvrdým stínem. `glow` 0–1: záře textu. `labels`: jak se píšou nadpisy widgetů (`plain`, `slashes`, `brackets`, `dashes`, `prompt`). `motion`: `false` zastaví padající lístky a podobně, pro pomalý telefon. |
+| `fx` | co dává motivu charakter. `scene`: kresba za widgety (`kanji`, `hud`, `tube`, `hazard`, `retrowave`, `dither`, `sakura`, `speedlines`, `twilight`, `none`); je vidět v mezerách a přes průhledné karty, vlastní tapeta ji nahradí. `overlay`: efekt přes celý obraz (`scanlines`, `crt`, `lcd` pixely displeje, `halftone`, `grain`, `none`). `corners`: rohy karet (`plain`, `cut` zkosené, `brackets` rohové značky). `ink`: tlustý obrys s tvrdým stínem. `bezel`: silný obrys s tenkou linkou uvnitř jako na starém displeji. `glow` 0–1: záře textu. `labels`: jak se píšou nadpisy widgetů (`plain`, `slashes`, `brackets`, `dashes`, `prompt`). `motion`: `false` zastaví padající lístky a podobně, pro pomalý telefon. |
 
 Vlastní pojmenované motivy si ulož do `themes` a používej je názvem:
 
@@ -479,11 +479,11 @@ Deck (`config`):
 
 | Volba | Význam |
 |---|---|
-| `pack` | hotová sada s vlastními barvami: `cyberpunk`, `hud`, `crt`, `mecha`, `sakura`, `manga`, `twilight` (soumrak), `citypop`, `cotton` (cukrová vata), `lavender` (levandule), `sage` (šalvěj), `ocean`, `peach` (broskev), `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Dvoubarevné sady střídají světlé a tmavé tlačítko jako šachovnici. |
+| `pack` | hotová sada s vlastními barvami: `lcd`, `lcdnight`, `pocket` (kapesní konzole), `backlit`, `amber` (jantar), `plasma`, `onebit`, `cyberpunk`, `hud`, `crt`, `mecha`, `sakura`, `manga`, `twilight` (soumrak), `citypop`, `cotton` (cukrová vata), `lavender` (levandule), `sage` (šalvěj), `ocean`, `peach` (broskev), `mint`, `sunset`, `nightsky`, `candy`, `arcade`, `neon`, `cyber`, `terminal`, `retro`, `mono`, `paper`, `coffee`, `luxe`. Dvoubarevné sady střídají světlé a tmavé tlačítko jako šachovnici. |
 | `packColors` | `true`: barvy sady mají přednost před barvami nastavenými u jednotlivých tlačítek (nastaví ho tlačítko **Sladit tlačítka s motivem** v editoru) |
 | `look` | `icon`, `glyph`, `tinted`, `filled` (viz tabulka tlačítka) |
-| `skin` | ozdoba v každém tlačítku: `clouds` (mráčky), `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `petals` (okvětní lístky), `grid`, `scanlines`, `stripes`, `dots`, `halftone` (rastr), `speedlines`, `hazard` (výstražný pruh), `circuit` |
-| `frame` | `bevel` (lesklý rámeček), `outline`, `glow` (neon), `inset`, `double`, `ink` (komiksový obrys), `brackets` (rohové značky) |
+| `skin` | ozdoba v každém tlačítku: `clouds` (mráčky), `waves`, `hills`, `sparkles`, `bubbles`, `stars`, `hearts`, `petals` (okvětní lístky), `grid`, `scanlines`, `stripes`, `dots`, `halftone` (rastr), `dither` (pixelový rastr), `speedlines`, `hazard` (výstražný pruh), `circuit` |
+| `frame` | `bevel` (lesklý rámeček), `outline`, `glow` (neon), `inset`, `double`, `ink` (komiksový obrys), `brackets` (rohové značky), `bezel` (segment displeje: obrys s tenkou linkou uvnitř) |
 | `shape` | `rounded`, `squircle`, `circle`, `pill`, `square`, `cut` (dva zkosené rohy) |
 | `stroke` | tloušťka čar ikon, např. `1.4` (tenké) až `2.8` (tučné) |
 | `iconScale` | velikost ikon v procentech automatické; `iconSize` ji nastaví ve `vmin` |

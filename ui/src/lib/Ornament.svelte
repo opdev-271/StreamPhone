@@ -115,6 +115,29 @@
     -webkit-mask-image: radial-gradient(circle, transparent 42%, #000 78%);
     mask-image: radial-gradient(circle, transparent 42%, #000 78%);
   }
+  /* A shade made of pixels along the top edge, like the title bar of an old
+     window: a checkerboard, then single dots. The label below stays clear. */
+  .dither {
+    --d: 2px;
+  }
+  .dither::before,
+  .dither::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    background-size: calc(var(--d) * 2) calc(var(--d) * 2);
+  }
+  .dither::before {
+    top: 0;
+    height: 11%;
+    background-image: repeating-conic-gradient(var(--o) 0% 25%, transparent 0% 50%);
+  }
+  .dither::after {
+    top: 11%;
+    height: 9%;
+    background-image: conic-gradient(var(--o) 25%, transparent 0);
+  }
   /* A warning band along the bottom edge. */
   .hazard {
     top: auto;
