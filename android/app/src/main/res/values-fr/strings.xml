@@ -24,6 +24,12 @@
     <string name="need_network">Autorisez l\'accès aux appareils du réseau local</string>
     <string name="update_title">StreamPhone %1$s est disponible</string>
     <string name="update_text">Une nouvelle version de l\'application est sortie. Téléchargez-la et installez-la par-dessus celle-ci ; l\'association avec l\'ordinateur est conservée.</string>
+    <string name="update_install">Mettre à jour</string>
+    <string name="update_here">Une nouvelle version de l\'application est sortie. L\'application la télécharge et l\'installe par-dessus celle-ci ; l\'association avec l\'ordinateur est conservée. Elle se ferme ensuite : il suffit de la rouvrir.</string>
+    <string name="update_continue">Continuer</string>
+    <string name="update_allow">Android a d\'abord besoin de votre autorisation pour que StreamPhone installe des mises à jour. Activez-la dans les réglages qui s\'ouvrent, puis rouvrez StreamPhone et touchez Mettre à jour.</string>
+    <string name="update_downloading">Téléchargement… %1$d %%</string>
+    <string name="update_failed">La mise à jour a échoué. Vous pouvez la télécharger dans le navigateur et l\'installer depuis là.</string>
     <string name="update_download">Télécharger</string>
     <string name="update_later">Plus tard</string>
     <string name="update_skip">Ignorer cette version</string>

@@ -56,6 +56,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The phone side of StreamPhone: a full-screen window onto the dashboard the PC
@@ -102,6 +103,8 @@ public class MainActivity extends Activity {
     private int search;
     /** A look for the PC's new address is under way. */
     private boolean following;
+    /** The person is in Android's settings, allowing the app to install updates. */
+    private boolean allowing;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -155,6 +158,10 @@ public class MainActivity extends Activity {
         web.onResume();
         // Plugged in or back in range while the app was in the background.
         if (connected == null) findComputer();
+        if (allowing) {
+            allowing = false;
+            checkForUpdate();
+        }
     }
 
     @Override
@@ -655,14 +662,19 @@ public class MainActivity extends Activity {
                 if (best == null) return;
                 String newVersion = best.optString("tag_name").replaceFirst("^v", "");
                 String link = best.optString("html_url");
+                String digest = "";
                 org.json.JSONArray assets = best.optJSONArray("assets");
                 for (int i = 0; assets != null && i < assets.length(); i++) {
                     org.json.JSONObject a = assets.getJSONObject(i);
-                    if (a.optString("name").endsWith(".apk")) link = a.optString("browser_download_url");
+                    if (!a.optString("name").endsWith(".apk")) continue;
+                    link = a.optString("browser_download_url");
+                    digest = a.optString("digest");
                 }
                 final String version = newVersion;
                 final String download = link;
-                main.post(() -> offerUpdate(version, download));
+                // Without a digest to check it against, the browser downloads it.
+                final String sha256 = digest.matches("sha256:[0-9a-fA-F]{64}") ? digest.substring(7) : null;
+                main.post(() -> offerUpdate(version, download, sha256));
             } catch (Exception offline) {
                 // No internet, or GitHub said no: ask again next time.
             } finally {
@@ -671,24 +683,96 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void offerUpdate(String version, String download) {
+    private void offerUpdate(String version, String download, String sha256) {
         if (isFinishing() || version.equals(prefs.getString(KEY_UPDATE_SKIP, ""))) return;
         // Only GitHub's own addresses are opened (a test build may use another).
         boolean github = download.startsWith("https://github.com/") || !BuildConfig.UPDATE_API.startsWith("https://api.github.com/");
         if (!github) return;
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.update_title, version))
-                .setMessage(R.string.update_text)
-                .setPositiveButton(R.string.update_download, (dialog, which) -> {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(download)));
-                    } catch (RuntimeException noBrowser) {
-                        Toast.makeText(this, download, Toast.LENGTH_LONG).show();
-                    }
+                .setMessage(sha256 != null ? R.string.update_here : R.string.update_text)
+                .setPositiveButton(sha256 != null ? R.string.update_install : R.string.update_download, (dialog, which) -> {
+                    if (sha256 != null) update(download, sha256);
+                    else openInBrowser(download);
                 })
                 .setNegativeButton(R.string.update_later, null)
                 .setNeutralButton(R.string.update_skip, (dialog, which) -> prefs.edit().putString(KEY_UPDATE_SKIP, version).apply())
                 .show();
+    }
+
+    private void openInBrowser(String address) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
+        } catch (RuntimeException noBrowser) {
+            Toast.makeText(this, address, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Downloads the new version, showing how far it is, and hands it to Android to install. */
+    private void update(String download, String sha256) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            askToInstall();
+            return;
+        }
+        final AtomicBoolean stopped = new AtomicBoolean();
+        final AlertDialog shown = new AlertDialog.Builder(this)
+                .setTitle(R.string.app_name)
+                .setMessage(getString(R.string.update_downloading, 0))
+                .setCancelable(false)
+                .setNegativeButton(R.string.cancel, (dialog, which) -> stopped.set(true))
+                .show();
+        new Thread(() -> {
+            try {
+                final int[] last = {0};
+                java.io.File apk = Updater.download(getApplicationContext(), download, sha256, percent -> {
+                    if (percent > last[0]) {
+                        last[0] = percent;
+                        main.post(() -> shown.setMessage(getString(R.string.update_downloading, percent)));
+                    }
+                    return !stopped.get();
+                });
+                main.post(() -> dismiss(shown));
+                if (!stopped.get()) Updater.install(getApplicationContext(), apk);
+            } catch (Exception failed) {
+                android.util.Log.w("StreamPhone", "update: " + failed);
+                main.post(() -> {
+                    dismiss(shown);
+                    if (stopped.get() || isFinishing()) return;
+                    new AlertDialog.Builder(this)
+                            .setMessage(R.string.update_failed)
+                            .setPositiveButton(R.string.update_download, (dialog, which) -> openInBrowser(download))
+                            .setNegativeButton(R.string.cancel, null)
+                            .show();
+                });
+            }
+        }).start();
+    }
+
+    /**
+     * Android wants a one-time permission before an app may install anything.
+     * It ends the app when that is granted, so the update is not begun yet: it
+     * is offered again right after the person comes back or opens the app.
+     */
+    @SuppressLint("ApplySharedPref")
+    private void askToInstall() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.update_allow)
+                .setPositiveButton(R.string.update_continue, (dialog, which) -> {
+                    // commit, not apply: the app may be ended any moment.
+                    prefs.edit().remove(KEY_UPDATE_CHECKED).commit();
+                    allowing = true;
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                    } catch (RuntimeException noSuchScreen) {
+                        Toast.makeText(this, R.string.update_failed, Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void dismiss(AlertDialog dialog) {
+        if (!isFinishing() && !isDestroyed() && dialog.isShowing()) dialog.dismiss();
     }
 
     // ---- when the app closes by itself ---------------------------------------

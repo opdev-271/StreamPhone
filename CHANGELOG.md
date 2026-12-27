@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org/). Each version has a `vX.Y.Z` tag on GitHub; releases come with the Windows installer and the Android app.
 
-## 1.6.0 (not released yet)
+## 1.6.0 (beta) – 2026-12-27
 
 - **Animated icons.** Every icon on a button has a short motion that suits it, like a set of animated UI icons: a refresh arrow turns, a bell rings, a heart beats, a download arrow drops, a paper plane flies off and comes back, a lock rattles, a Wi-Fi sign pulses, and anything else traces its own lines again. They move when the button is pressed, or by themselves one after another. **Animated icons** in the editor (on the Effects and Buttons tabs) turns them on or off, with a row of samples to try; in the config it is `"icons": { "animate": false }` or `"icons": { "mode": "loop" }`. The editor's own navigation and its icon picker move too when the mouse comes over them.
 - **Retro displays.** Seven new themes with key packs of the same names, after the one-colour screens of old pocket devices: *LCD* (the grey-green glass of a pocket organiser), *LCD negative* (the same glass, dark), *Pocket console* (four shades of olive), *Backlit LCD* and *Amber* (a lit display), *Plasma* (orange on black) and *1-bit* (black on white). Every panel has a heavy outline with a thin line inside it, every other key is the same two colours the other way round like a pressed segment, and the second tone is made of dots. New in Effects: the scene **Pixel dither**, the screen effect **Display pixels (LCD)** and **Double outline (LCD)** for cards; for keys the ornament **Pixel dither** and the frame **Double outline (LCD)**.
@@ -12,6 +12,7 @@ Versions follow [semantic versioning](https://semver.org/). Each version has a `
 - **A log file** for the Windows app, `streamphone.log` next to the config, for problem reports.
 - Fixed: a phone that left the Wi-Fi counted as connected for minutes, and a permission question could wait for it. Both sides now notice within about 20 seconds.
 - **The Android app follows the computer to a new address** after the router changes it, with no new pairing.
+- **The Android app updates itself:** **Update** downloads the new version, checks it and installs it, without going through the browser.
 - Updates: a slow download is no longer cut off after 20 seconds, and an installer without a digest from GitHub is not started.
 - Fixed: the editor overwrote changes made to `config.json` by hand or in another window. It now takes them over.
 - Everything from 1.5.1: the cyberpunk and anime themes, effects and the new look of the computer app.

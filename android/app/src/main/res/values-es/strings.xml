@@ -23,6 +23,12 @@
     <string name="need_network">Permite el acceso a los dispositivos de la red local</string>
     <string name="update_title">StreamPhone %1$s está disponible</string>
     <string name="update_text">Hay una nueva versión de la app del teléfono. Descárgala e instálala encima de esta; el emparejamiento con el ordenador se mantiene.</string>
+    <string name="update_install">Actualizar</string>
+    <string name="update_here">Hay una nueva versión de la app del teléfono. La app la descarga y la instala encima de esta; el emparejamiento con el ordenador se mantiene. Después se cierra: solo hay que abrirla de nuevo.</string>
+    <string name="update_continue">Continuar</string>
+    <string name="update_allow">Android necesita primero tu permiso para que StreamPhone instale actualizaciones. Actívalo en los ajustes que se abren ahora; después vuelve a abrir StreamPhone y toca Actualizar.</string>
+    <string name="update_downloading">Descargando… %1$d %%</string>
+    <string name="update_failed">La actualización no funcionó. Puedes descargarla en el navegador e instalarla desde ahí.</string>
     <string name="update_download">Descargar</string>
     <string name="update_later">Más tarde</string>
     <string name="update_skip">Omitir esta versión</string>

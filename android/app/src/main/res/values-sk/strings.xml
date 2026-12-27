@@ -23,6 +23,12 @@
     <string name="need_network">Povoľ prístup k zariadeniam v miestnej sieti</string>
     <string name="update_title">Je k dispozícii StreamPhone %1$s</string>
     <string name="update_text">Vyšla nová verzia aplikácie pre telefón. Stiahni ju a nainštaluj cez túto; spárovanie s počítačom zostane.</string>
+    <string name="update_install">Aktualizovať</string>
+    <string name="update_here">Vyšla nová verzia aplikácie pre telefón. Aplikácia ju stiahne a nainštaluje cez túto; spárovanie s počítačom zostane. Potom sa zavrie, stačí ju znova otvoriť.</string>
+    <string name="update_continue">Pokračovať</string>
+    <string name="update_allow">Android najprv potrebuje povolenie, že StreamPhone smie inštalovať aktualizácie. V nastavení, ktoré sa teraz otvorí, zapni povolenie pre tento zdroj, potom StreamPhone znova otvor a klepni na Aktualizovať.</string>
+    <string name="update_downloading">Sťahujem… %1$d %%</string>
+    <string name="update_failed">Aktualizácia sa nepodarila. Môžeš ju stiahnuť v prehliadači a nainštalovať odtiaľ.</string>
     <string name="update_download">Stiahnuť</string>
     <string name="update_later">Neskôr</string>
     <string name="update_skip">Túto verziu preskočiť</string>

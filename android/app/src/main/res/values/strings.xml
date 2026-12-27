@@ -26,6 +26,12 @@
     <string name="need_network">Allow access to devices on the local network</string>
     <string name="update_title">StreamPhone %1$s is available</string>
     <string name="update_text">A new version of the phone app is out. Download it and install it over this one; the pairing with your computer stays.</string>
+    <string name="update_install">Update</string>
+    <string name="update_here">A new version of the phone app is out. The app downloads it and installs it over this one; the pairing with your computer stays. It then closes: just open it again.</string>
+    <string name="update_continue">Continue</string>
+    <string name="update_allow">Android first needs your permission for StreamPhone to install updates. Turn on “Allow from this source” in the settings that open now, then open StreamPhone again and tap Update.</string>
+    <string name="update_downloading">Downloading… %1$d %%</string>
+    <string name="update_failed">The update did not work. You can download it in the browser and install it from there.</string>
     <string name="update_download">Download</string>
     <string name="update_later">Later</string>
     <string name="update_skip">Skip this version</string>

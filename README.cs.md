@@ -179,7 +179,7 @@ Přes Wi-Fi prohlížeč nedovolí stránce držet displej zapnutý běžnou ces
 Obě aplikace se samy dívají, jestli na GitHubu nevyšel novější StreamPhone; o počítači ani telefonu nic neposílají, je to jeden dotaz na veřejný seznam vydání.
 
 - **Počítač:** při spuštění a pak každých 6 hodin. Když vyjde nová verze, editor ji ukáže nahoře s tlačítkem **Aktualizovat**: instalátor se stáhne z GitHubu, ověří se podle otisku, který k němu GitHub zveřejňuje (bez něj se nespustí), a spustí se; StreamPhone se zavře a instalátor ho nahradí, nastavení zůstanou. **Stránka vydání** místo toho otevře vydání v prohlížeči. Na záložce **Připojení** je vypínač automatické kontroly, tlačítko **Zkontrolovat teď** a volba betaverzí.
-- **Telefon (aplikace pro Android):** při spuštění, nejvýš jednou za hodinu. Nová verze ukáže okno se **Stáhnout** (APK z GitHubu, nainstaluje se přes starou; spárování zůstane), **Později** a **Tuhle verzi přeskočit**.
+- **Telefon (aplikace pro Android):** při spuštění, nejvýš jednou za hodinu. Nová verze ukáže okno s **Aktualizovat**, **Později** a **Tuhle verzi přeskočit**. Aktualizovat stáhne APK z GitHubu, ověří ho podle otisku z GitHubu a nainstaluje přes starou verzi; spárování zůstane. Android poprvé chce povolit, že StreamPhone smí instalovat aplikace, a může chtít aktualizaci potvrdit. Aplikace se pak zavře, stačí ji znovu otevřít. (Verze před 1.6.0 místo toho otevřou stažení v prohlížeči.)
 - **Které verze:** kdo má stabilní verzi, dostane nabídku jen stabilních; kdo už má betu, i dalších bet. Na počítači jde nastavit vždy nebo nikdy.
 - Aktualizaci instaluje Windows jako každé stažení, takže na ni platí Smart App Control stejně (viz [Smart App Control](#smart-app-control)).
 
