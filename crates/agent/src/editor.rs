@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
-use axum::http::{StatusCode, Uri};
+use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
@@ -61,17 +61,31 @@ fn failure(status: StatusCode, err: impl std::fmt::Display) -> Response {
     (status, Json(json!({ "error": err.to_string() }))).into_response()
 }
 
-async fn read_config(State(app): State<Arc<App>>) -> Response {
-    Json(app.config.read().unwrap().clone()).into_response()
+/// Carries the version of the settings to the editor and back.
+const VERSION_HEADER: &str = "x-config-version";
+
+/// The settings as they are now, with their version.
+fn current_config(app: &App, status: StatusCode) -> Response {
+    let config = crate::config::current(app);
+    (status, [(VERSION_HEADER, crate::config::version(&config))], Json(config)).into_response()
 }
 
-async fn write_config(State(app): State<Arc<App>>, Json(body): Json<Value>) -> Response {
+async fn read_config(State(app): State<Arc<App>>) -> Response {
+    current_config(&app, StatusCode::OK)
+}
+
+/// The editor says which version its changes were made to. If the settings
+/// have changed since (by hand, or in another window), nothing is written and
+/// it gets the new ones with a 409.
+async fn write_config(State(app): State<Arc<App>>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+    let seen = headers.get(VERSION_HEADER).and_then(|v| v.to_str().ok());
     let config: Config = match serde_json::from_value(body) {
         Ok(config) => config,
         Err(err) => return failure(StatusCode::BAD_REQUEST, err),
     };
-    match crate::config::save(&app, config) {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+    match crate::config::save_over(&app, config, seen) {
+        Ok(true) => (StatusCode::NO_CONTENT, [(VERSION_HEADER, crate::config::version(&crate::config::current(&app)))]).into_response(),
+        Ok(false) => current_config(&app, StatusCode::CONFLICT),
         Err(err) => failure(StatusCode::INTERNAL_SERVER_ERROR, format!("{err:#}")),
     }
 }
@@ -87,8 +101,8 @@ async fn reset_config(State(app): State<Arc<App>>, Query(query): Query<std::coll
     }
     // The port is part of how the agent was started, not of the look.
     config.port = app.config.read().unwrap().port;
-    match crate::config::save(&app, config.clone()) {
-        Ok(()) => Json(config).into_response(),
+    match crate::config::save(&app, config) {
+        Ok(()) => current_config(&app, StatusCode::OK),
         Err(err) => failure(StatusCode::INTERNAL_SERVER_ERROR, format!("{err:#}")),
     }
 }

@@ -35,6 +35,17 @@
       code {
         color: #f5f5f7;
       }
+      pre {
+        margin: 16px 0 0;
+        padding: 12px;
+        border-radius: 8px;
+        background: #17171b;
+        text-align: left;
+        font: 12px/1.45 Consolas, monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        user-select: text;
+      }
     </style>
   </head>
   <body>
@@ -43,6 +54,7 @@
       <h1 id="title">StreamPhone could not start</h1>
       <p id="why">Port <code>47800</code> or <code>47801</code> is used by another program, most often an older StreamPhone started from the command line.</p>
       <p id="what">Close it and start StreamPhone again. You quit the app from its icon in the notification area.</p>
+      <pre id="details" hidden></pre>
     </main>
     <script>
       const texts = {
@@ -53,10 +65,40 @@
         es: ['StreamPhone no pudo iniciarse', 'El puerto <code>47800</code> o <code>47801</code> lo usa otro programa, casi siempre un StreamPhone antiguo iniciado desde la línea de comandos.', 'Ciérralo e inicia StreamPhone de nuevo. La aplicación se cierra desde su icono en el área de notificación.'],
         fr: ["StreamPhone n'a pas pu démarrer", "Le port <code>47800</code> ou <code>47801</code> est utilisé par un autre programme, le plus souvent un ancien StreamPhone lancé en ligne de commande.", "Fermez-le et relancez StreamPhone. L'application se quitte depuis son icône dans la zone de notification."],
       };
+      // Instead of the lines about the port, when the reason is another one.
+      const others = {
+        settings: {
+          en: ['The settings file <code>config.json</code> has a mistake in it or cannot be read.', 'Correct the place named below and start StreamPhone again. To begin with the default settings, rename the file instead.'],
+          cs: ['V souboru s nastavením <code>config.json</code> je chyba, nebo se nedá přečíst.', 'Oprav místo uvedené níže a spusť StreamPhone znovu. Když chceš začít s výchozím nastavením, soubor přejmenuj.'],
+          sk: ['V súbore s nastavením <code>config.json</code> je chyba, alebo sa nedá prečítať.', 'Oprav miesto uvedené nižšie a spusti StreamPhone znova. Ak chceš začať s predvoleným nastavením, súbor premenuj.'],
+          de: ['Die Einstellungsdatei <code>config.json</code> enthält einen Fehler oder ist nicht lesbar.', 'Korrigiere die unten genannte Stelle und starte StreamPhone erneut. Um mit den Standardeinstellungen zu beginnen, benenne die Datei um.'],
+          pl: ['Plik ustawień <code>config.json</code> zawiera błąd lub nie da się go odczytać.', 'Popraw miejsce podane niżej i uruchom StreamPhone ponownie. Aby zacząć od ustawień domyślnych, zmień nazwę pliku.'],
+          es: ['El archivo de ajustes <code>config.json</code> tiene un error o no se puede leer.', 'Corrige el lugar indicado abajo e inicia StreamPhone de nuevo. Para empezar con los ajustes predeterminados, cambia el nombre del archivo.'],
+          fr: ['Le fichier de réglages <code>config.json</code> contient une erreur ou est illisible.', "Corrigez l'endroit indiqué ci-dessous et relancez StreamPhone. Pour repartir des réglages par défaut, renommez le fichier."],
+        },
+        other: {
+          en: ['Something unexpected went wrong.', 'Start StreamPhone again. If it does not help, send the text below with your report.'],
+          cs: ['Stalo se něco nečekaného.', 'Spusť StreamPhone znovu. Když to nepomůže, pošli text níže s hlášením problému.'],
+          sk: ['Stalo sa niečo neočakávané.', 'Spusti StreamPhone znova. Ak to nepomôže, pošli text nižšie s hlásením problému.'],
+          de: ['Etwas Unerwartetes ist passiert.', 'Starte StreamPhone erneut. Hilft das nicht, schicke den Text unten mit deinem Bericht.'],
+          pl: ['Stało się coś nieoczekiwanego.', 'Uruchom StreamPhone ponownie. Jeśli to nie pomoże, wyślij poniższy tekst ze zgłoszeniem.'],
+          es: ['Ha ocurrido algo inesperado.', 'Inicia StreamPhone de nuevo. Si no ayuda, envía el texto de abajo con tu informe.'],
+          fr: ["Un problème inattendu s'est produit.", "Relancez StreamPhone. Si cela ne suffit pas, envoyez le texte ci-dessous avec votre rapport."],
+        },
+      };
       const found = (navigator.languages || [navigator.language]).map((code) => code.slice(0, 2).toLowerCase()).find((code) => texts[code]);
       if (found) {
         ['title', 'why', 'what'].forEach((id, i) => (document.getElementById(id).innerHTML = texts[found][i]));
         document.documentElement.lang = found;
+      }
+      // Set by the app before this page runs (`problem_script` in the agent).
+      const problem = window.streamphoneProblem;
+      if (problem) {
+        const lines = others[problem.kind] && (others[problem.kind][found] || others[problem.kind].en);
+        if (lines) ['why', 'what'].forEach((id, i) => (document.getElementById(id).innerHTML = lines[i]));
+        const details = document.getElementById('details');
+        details.textContent = problem.text + (problem.log ? '\n\nLog: ' + problem.log : '');
+        details.hidden = false;
       }
     </script>
   </body>

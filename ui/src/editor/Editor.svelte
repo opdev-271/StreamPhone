@@ -36,7 +36,7 @@
   type Asset = { name: string; kind: 'image' | 'font'; size: number };
 
   // The settings were already fetched to learn the language; no need to ask twice.
-  let { initial = null }: { initial?: Config | null } = $props();
+  let { initial = null, version: initialVersion = '' }: { initial?: Config | null; version?: string } = $props();
 
   let cfg = $state<Config | null>(untrack(() => initial));
   let assets = $state<Asset[]>([]);
@@ -80,6 +80,21 @@
 
   let lastSaved: string | null = untrack(() => (initial ? JSON.stringify(initial) : null));
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // Which version of the settings the editor works on. The agent refuses to
+  // save over a newer one, made by hand or in another window.
+  const VERSION = 'x-config-version';
+  let version = untrack(() => initialVersion);
+  /** Saves waiting or under way, one after another. */
+  let saving = 0;
+  let queue: Promise<void> = Promise.resolve();
+
+  /** Takes over settings that were changed elsewhere. */
+  function adopt(fresh: Config, itsVersion: string) {
+    clearTimeout(timer);
+    version = itsVersion;
+    lastSaved = JSON.stringify(fresh);
+    cfg = fresh;
+  }
 
   async function api(path: string, init?: RequestInit) {
     const res = await fetch(path, init);
@@ -97,11 +112,8 @@
   async function load() {
     try {
       // Both at once; the list of pictures must not hold back the settings.
-      const [loaded] = await Promise.all([cfg ? null : api('/api/config').then((res) => res.json()), loadAssets()]);
-      if (loaded) {
-        lastSaved = JSON.stringify(loaded);
-        cfg = loaded;
-      }
+      const [loaded] = await Promise.all([cfg ? null : api('/api/config'), loadAssets()]);
+      if (loaded) adopt(await loaded.json(), loaded.headers.get(VERSION) ?? '');
     } catch (err) {
       status = 'error';
       problem = t('Agent neodpovídá ({m}).', { m: (err as Error).message });
@@ -109,10 +121,27 @@
   }
   load();
 
-  async function save(body: string) {
+  /** One at a time: each save has to know the version the previous one made. */
+  function save(body: string): Promise<void> {
+    saving++;
+    queue = queue.then(() => put(body)).finally(() => saving--);
+    return queue;
+  }
+
+  async function put(body: string) {
     status = 'saving';
     try {
-      await api('/api/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (version) headers[VERSION] = version;
+      const res = await fetch('/api/config', { method: 'PUT', headers, body });
+      if (res.status === 409) {
+        adopt(await res.json(), res.headers.get(VERSION) ?? '');
+        status = 'error';
+        problem = t('Nastavení se mezitím změnilo jinde. Editor ho načetl znovu; poslední úprava se neuložila.');
+        return;
+      }
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `chyba ${res.status}`);
+      version = res.headers.get(VERSION) ?? '';
       lastSaved = body;
       status = 'saved';
     } catch (err) {
@@ -120,6 +149,26 @@
       problem = (err as Error).message;
     }
   }
+
+  /** Shows a change made in the file or in another window, unless something here waits to be saved. */
+  async function refresh() {
+    const clean = () => cfg && !saving && JSON.stringify(cfg) === lastSaved;
+    if (!version || document.hidden || !clean()) return;
+    const seen = version;
+    try {
+      const res = await fetch('/api/config');
+      const found = res.headers.get(VERSION);
+      if (!res.ok || !found || found === seen) return;
+      const fresh = await res.json();
+      if (clean() && version === seen) adopt(fresh, found);
+    } catch {
+      /* the agent is not running: the next save says so */
+    }
+  }
+  $effect(() => {
+    const timer = setInterval(refresh, 3000);
+    return () => clearInterval(timer);
+  });
 
   // Every change is saved a moment later and shows up on the phone by itself.
   $effect(() => {
@@ -140,9 +189,8 @@
 
   async function reset() {
     if (!confirm(t('Vrátit celé nastavení (stránky, tlačítka i vzhled) do výchozího stavu?'))) return;
-    const fresh = await (await api(`/api/reset?lang=${language()}`, { method: 'POST' })).json();
-    lastSaved = JSON.stringify(fresh);
-    cfg = fresh;
+    const res = await api(`/api/reset?lang=${language()}`, { method: 'POST' });
+    adopt(await res.json(), res.headers.get(VERSION) ?? '');
     picked = 0;
   }
 

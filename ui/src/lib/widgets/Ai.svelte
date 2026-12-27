@@ -243,13 +243,11 @@
     font-family: ui-monospace, 'Cascadia Mono', 'Roboto Mono', Consolas, monospace;
     font-size: 2.6vmin;
     line-height: 1.35;
-    /* A command should be readable before it is allowed: up to three lines. */
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    word-break: break-all;
+    /* Never cut: the buttons come after the whole command, so a long one has
+       to be scrolled through before it can be allowed. */
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
   .buttons {
     display: flex;

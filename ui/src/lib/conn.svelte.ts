@@ -27,6 +27,24 @@ function writePairing(pairing: Pairing | null) {
   }
 }
 
+/** What the Android app offers to the page (see `Bridge` in MainActivity). */
+type App = { paired(device: string, secret: string): void; away(): void };
+const app = (window as { StreamPhoneApp?: App }).StreamPhoneApp;
+
+// The app found this PC at a new address. The browser keeps a pairing per
+// address, so the app hands over the one it has kept (`…/#device=…&secret=…`).
+// Only from the app: a link from elsewhere must not replace a pairing.
+const handed = app && /^#device=([0-9a-f]{16})&secret=([0-9a-f]{64})$/.exec(location.hash);
+if (handed) {
+  writePairing({ device: handed[1], secret: handed[2] });
+  history.replaceState(null, '', location.pathname + location.search);
+}
+
+/** The PC says something every 5 s; this long without a word means it is gone. */
+const SILENCE = 20000;
+/** An address nobody answers at can keep a connection waiting for minutes. */
+const PATIENCE = 10000;
+
 /** The one-time code from the QR link (`…/#pair=CODE`). */
 function pairCode(): string | null {
   return /[#&]pair=([A-Za-z0-9]+)/.exec(location.hash)?.[1] ?? null;
@@ -119,17 +137,47 @@ class Connection {
   private started = false;
   private welcomed = false;
 
+  /** When the PC last said anything, and when the current attempt began. */
+  private heard = Date.now();
+  private opened = 0;
+  /** This PC sends beats; an older one does not and must not be given up on. */
+  private beats = false;
+  private askedApp = 0;
+  private ended: () => void = () => {};
+
   connect() {
     if (this.started) return;
     this.started = true;
     this.open();
+    setInterval(() => this.watch(), 5000);
+  }
+
+  /** Notices a PC that went away without closing the connection. */
+  private watch() {
+    const now = Date.now();
+    const waiting = this.ws?.readyState === WebSocket.CONNECTING && now - this.opened > PATIENCE;
+    const silent = this.welcomed && this.beats && now - this.heard > SILENCE;
+    if (this.ws && (waiting || silent)) {
+      const { ws, ended } = this;
+      // Closing a dead connection politely takes long; do not wait for it.
+      ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+      ws.close();
+      ended();
+    }
+    // The router may have given the PC another address: the app can look.
+    if (!this.welcomed && this.status !== 'unpaired' && now - this.heard > SILENCE && now - this.askedApp > 30000) {
+      this.askedApp = now;
+      app?.away();
+    }
   }
 
   private open() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${location.host}/ws`);
     this.ws = ws;
+    this.opened = Date.now();
     this.welcomed = false;
+    this.beats = false;
     let refused = false;
 
     ws.onopen = () => {
@@ -137,6 +185,7 @@ class Connection {
     };
 
     ws.onmessage = (ev) => {
+      this.heard = Date.now();
       let msg: any;
       try {
         msg = JSON.parse(ev.data);
@@ -144,6 +193,9 @@ class Connection {
         return;
       }
       switch (msg.t) {
+        case 'beat':
+          this.beats = true;
+          break;
         case 'hello': {
           // Wi-Fi: prove the pairing, or pair now with the code from the QR.
           const pairing = readPairing();
@@ -197,6 +249,9 @@ class Connection {
           this.welcomed = true;
           this.status = 'online';
           this.config = msg.config;
+          const mine = readPairing();
+          // Over the cable there is no pairing to keep.
+          if (mine && location.hostname !== 'localhost') app?.paired(mine.device, mine.secret);
           const topics = [...this.refs.keys()];
           if (topics.length) this.send({ t: 'sub', topics });
           break;
@@ -219,7 +274,7 @@ class Connection {
       }
     };
 
-    ws.onclose = () => {
+    this.ended = ws.onclose = () => {
       if (this.ws !== ws) return;
       this.ws = null;
       this.asking = false;

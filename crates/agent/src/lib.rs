@@ -14,6 +14,7 @@ mod editor;
 mod http;
 mod hub;
 pub mod lang;
+mod log;
 mod models;
 mod pairing;
 mod platform;
@@ -59,6 +60,45 @@ impl App {
     pub fn assets_dir(&self) -> PathBuf {
         self.config_path.parent().unwrap_or(std::path::Path::new(".")).join("assets")
     }
+}
+
+/// Why the agent could not start, where the person can do something about it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Problem {
+    /// The config file cannot be read or has a mistake in it.
+    Settings,
+    /// Another program holds one of the ports.
+    Port,
+}
+
+impl std::fmt::Display for Problem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Problem::Settings => "the settings could not be loaded",
+            Problem::Port => "a port could not be opened",
+        })
+    }
+}
+
+/// Starts writing the log file of the desktop app; returns where it is.
+pub fn start_log() -> Option<PathBuf> {
+    log::start()
+}
+
+/// Puts a line into the log.
+pub fn log_error(text: &str) {
+    tracing::error!("{text}");
+}
+
+/// A script that tells the desktop app's error page what went wrong.
+pub fn problem_script(err: &anyhow::Error, log: Option<&std::path::Path>) -> String {
+    let kind = match err.downcast_ref::<Problem>() {
+        Some(Problem::Settings) => "settings",
+        Some(Problem::Port) => "port",
+        None => "other",
+    };
+    let about = serde_json::json!({ "kind": kind, "text": format!("{err:#}"), "log": log.map(|p| p.to_string_lossy()) });
+    format!("window.streamphoneProblem = {about};")
 }
 
 /// How to start the agent.
@@ -157,7 +197,7 @@ async fn wifi(app: Arc<App>) {
 /// Runs the agent until the process is interrupted. `ready` is told the
 /// dashboard's port once it is being served; the editor is on the next one.
 pub async fn serve(options: Options, ready: Option<tokio::sync::oneshot::Sender<u16>>) -> Result<()> {
-    let config = Config::load(&options.config)?;
+    let config = Config::load(&options.config).context(Problem::Settings)?;
     let port = options.port.unwrap_or(config.port);
     tracing::info!("config: {}", options.config.display());
 
@@ -179,7 +219,8 @@ pub async fn serve(options: Options, ready: Option<tokio::sync::oneshot::Sender<
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let listener = tokio::net::TcpListener::bind(addr)
         .await
-        .with_context(|| format!("port {port} is in use (is the agent already running?)"))?;
+        .with_context(|| format!("port {port} is in use (is the agent already running?)"))
+        .context(Problem::Port)?;
     tracing::info!("dashboard: http://localhost:{port}/");
 
     let _ = std::fs::create_dir_all(app.assets_dir());
@@ -209,7 +250,7 @@ pub async fn serve(options: Options, ready: Option<tokio::sync::oneshot::Sender<
         }
         // Without its own editor the agent must not start: the desktop app
         // would otherwise show whatever other program holds that port.
-        Err(err) => return Err(err).with_context(|| format!("port {editor_port} is in use (the editor needs it)")),
+        Err(err) => return Err(err).with_context(|| format!("port {editor_port} is in use (the editor needs it)")).context(Problem::Port),
     }
     // Also on IPv6 loopback: Windows tries `localhost` there first and only
     // falls back to IPv4 after two seconds, which would stall every hook call.
@@ -234,4 +275,21 @@ pub async fn serve(options: Options, ready: Option<tokio::sync::oneshot::Sender<
         })
         .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_error_page_learns_what_went_wrong() {
+        let broken = std::env::temp_dir().join(format!("streamphone-broken-{}.json", std::process::id()));
+        std::fs::write(&broken, "{ \"port\": ").unwrap();
+        let err = Config::load(&broken).context(Problem::Settings).unwrap_err();
+        let _ = std::fs::remove_file(&broken);
+        assert!(problem_script(&err, None).contains("\"kind\":\"settings\""));
+        let err = Err::<(), _>(std::io::Error::other("taken")).with_context(|| "port 1 is in use").context(Problem::Port).unwrap_err();
+        assert!(problem_script(&err, None).contains("\"kind\":\"port\""));
+        assert!(problem_script(&anyhow::anyhow!("x"), None).contains("\"kind\":\"other\""));
+    }
 }

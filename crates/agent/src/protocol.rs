@@ -77,6 +77,12 @@ pub enum Action {
 }
 
 impl Action {
+    /// What kind of action it is, e.g. `media.next`, without its parameters.
+    pub fn name(&self) -> String {
+        let value = serde_json::to_value(self).unwrap_or_default();
+        value.get("do").and_then(serde_json::Value::as_str).unwrap_or("?").to_owned()
+    }
+
     /// Actions that run something chosen by their parameters. The phone may not
     /// send these directly: they must come from the config on the PC.
     pub fn config_only(&self) -> bool {

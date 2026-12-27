@@ -7,14 +7,17 @@ import Editor from './Editor.svelte';
 // browser's own.
 async function start() {
   let initial = null;
+  let version = '';
   try {
-    initial = await (await fetch('/api/config')).json();
+    const res = await fetch('/api/config');
+    initial = await res.json();
+    version = res.headers.get('x-config-version') ?? '';
     setLanguage(initial.language);
   } catch {
     setLanguage(null);
   }
   // The editor starts from the settings just read instead of asking again.
-  mount(Editor, { target: document.getElementById('app')!, props: { initial } });
+  mount(Editor, { target: document.getElementById('app')!, props: { initial, version } });
 }
 
 start();

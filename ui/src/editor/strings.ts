@@ -19,6 +19,14 @@ const table: Table = {
   'Uloženo': ['Saved', 'Uložené', 'Gespeichert', 'Zapisano', 'Guardado', 'Enregistré'],
   'Chyba': ['Error', 'Chyba', 'Fehler', 'Błąd', 'Error', 'Erreur'],
   'Agent neodpovídá ({m}).': ['The agent does not answer ({m}).', 'Agent neodpovedá ({m}).', 'Der Agent antwortet nicht ({m}).', 'Agent nie odpowiada ({m}).', 'El agente no responde ({m}).', "L'agent ne répond pas ({m})."],
+  'Nastavení se mezitím změnilo jinde. Editor ho načetl znovu; poslední úprava se neuložila.': [
+    'The settings were changed elsewhere in the meantime. The editor loaded them again; your last change was not saved.',
+    'Nastavenie sa medzitým zmenilo inde. Editor ho načítal znova; posledná úprava sa neuložila.',
+    'Die Einstellungen wurden inzwischen anderswo geändert. Der Editor hat sie neu geladen; die letzte Änderung wurde nicht gespeichert.',
+    'Ustawienia zmieniono w międzyczasie gdzie indziej. Edytor wczytał je ponownie; ostatnia zmiana nie została zapisana.',
+    'Los ajustes se cambiaron en otro lugar mientras tanto. El editor los ha vuelto a cargar; el último cambio no se guardó.',
+    "Les réglages ont été modifiés ailleurs entre-temps. L'éditeur les a rechargés ; la dernière modification n'a pas été enregistrée.",
+  ],
   'Soubor se nepodařilo nahrát: {m}': ['The file could not be uploaded: {m}', 'Súbor sa nepodarilo nahrať: {m}', 'Die Datei konnte nicht hochgeladen werden: {m}', 'Nie udało się przesłać pliku: {m}', 'No se pudo subir el archivo: {m}', "Le fichier n'a pas pu être envoyé : {m}"],
   'Náhled telefonu': ['Phone preview', 'Náhľad telefónu', 'Telefonvorschau', 'Podgląd telefonu', 'Vista previa del teléfono', 'Aperçu du téléphone'],
   'Živý náhled. Změny se ukládají samy a na připojeném telefonu se projeví hned.': [

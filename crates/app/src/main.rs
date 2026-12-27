@@ -27,8 +27,10 @@ fn show(app: &AppHandle) {
     }
 }
 
-fn open_window(app: &AppHandle, label: &str, url: WebviewUrl, visible: bool) {
+/// `script` runs in the page before anything of its own.
+fn open_window(app: &AppHandle, label: &str, url: WebviewUrl, visible: bool, script: &str) {
     let built = WebviewWindowBuilder::new(app, label, url)
+        .initialization_script(script)
         .title("StreamPhone")
         .inner_size(1360.0, 840.0)
         .min_inner_size(1000.0, 640.0)
@@ -37,7 +39,7 @@ fn open_window(app: &AppHandle, label: &str, url: WebviewUrl, visible: bool) {
         .visible(visible)
         .build();
     if let Err(err) = built {
-        eprintln!("could not open the window: {err}");
+        streamphone_agent::log_error(&format!("could not open the window: {err}"));
     }
 }
 
@@ -95,6 +97,7 @@ fn main() {
         return;
     }
     let hidden = args.iter().any(|arg| arg == HIDDEN);
+    let log = streamphone_agent::start_log();
 
     tauri::Builder::default()
         // A second start only brings the running app forward.
@@ -106,10 +109,12 @@ fn main() {
             // The agent gets a thread and a runtime of its own and tells us
             // the port once the dashboard and the editor are being served.
             let (ready, started) = tokio::sync::oneshot::channel::<u16>();
+            let (failed, failure) = tokio::sync::oneshot::channel::<String>();
             std::thread::Builder::new().name("agent".into()).spawn(move || {
                 let runtime = tokio::runtime::Runtime::new().expect("a tokio runtime");
                 if let Err(err) = runtime.block_on(streamphone_agent::serve(Options::default(), Some(ready))) {
-                    eprintln!("the agent stopped: {err:#}");
+                    streamphone_agent::log_error(&format!("the agent stopped: {err:#}"));
+                    let _ = failed.send(streamphone_agent::problem_script(&err, log.as_deref()));
                 }
             })?;
 
@@ -120,11 +125,14 @@ fn main() {
                     // By number, not `localhost`: that name may resolve to an address
                     // some other program is listening on.
                     Ok(port) => match format!("http://127.0.0.1:{}/", port.wrapping_add(1)).parse() {
-                        Ok(url) => open_window(&handle, "main", WebviewUrl::External(url), !hidden),
-                        Err(err) => eprintln!("bad editor address: {err}"),
+                        Ok(url) => open_window(&handle, "main", WebviewUrl::External(url), !hidden, ""),
+                        Err(err) => streamphone_agent::log_error(&format!("bad editor address: {err}")),
                     },
                     // The agent ended before it could serve: say why.
-                    Err(_) => open_window(&handle, "problem", WebviewUrl::App("index.html".into()), true),
+                    Err(_) => {
+                        let script = failure.await.unwrap_or_default();
+                        open_window(&handle, "problem", WebviewUrl::App("index.html".into()), true, &script);
+                    }
                 }
             });
             Ok(())

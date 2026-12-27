@@ -168,13 +168,17 @@ How it is secured:
 
 The first time, Windows asks whether to allow StreamPhone on the network: allow it for **private** networks. Paired phones are kept in `devices.json` next to the config.
 
+When the router gives the computer another address, the Android app finds it again by itself, within about a minute: the computer proves that it knows the pairing. A browser (iPhone) keeps the pairing per address and has to be paired again; reserving a fixed address for the computer in the router avoids that.
+
+**The log** of the Windows app is `streamphone.log` next to the config (the previous part is `streamphone.old.log`). Add it to a problem report. It holds no key contents, to-do texts or tokens, but it does name paired phones, their local addresses and paths on your computer.
+
 Over Wi-Fi a browser does not let a page keep the display on the usual way. The dashboard works around it by playing a tiny silent video, started by the first touch. If the display still turns off, enable `Developer options → Stay awake` on the phone (the Android app does not need any of this).
 
 ## Updates
 
 Both apps look for a newer StreamPhone on GitHub by themselves; nothing about the computer or the phone is sent, it is one request to GitHub's public list of releases.
 
-- **Computer:** at start and every 6 hours. When there is a new version, the editor shows it at the top with **Update**: the installer is downloaded from GitHub, checked against the digest GitHub publishes for it, and started; StreamPhone closes and the installer replaces it, settings included. **Release page** opens the release in the browser instead. The **Connection** tab has the switch for automatic checks, a **Check now** button and the choice of beta versions.
+- **Computer:** at start and every 6 hours. When there is a new version, the editor shows it at the top with **Update**: the installer is downloaded from GitHub, checked against the digest GitHub publishes for it (without one it is not started), and started; StreamPhone closes and the installer replaces it, settings included. **Release page** opens the release in the browser instead. The **Connection** tab has the switch for automatic checks, a **Check now** button and the choice of beta versions.
 - **Phone (Android app):** at start, at most once an hour. A new version shows a dialog with **Download** (the APK from GitHub, installed over the old one; the pairing stays), **Later** and **Skip this version**.
 - **Which versions:** whoever is on a stable version is offered stable versions only; whoever is already on a beta is offered betas too. On the computer this can be set to always or never.
 - The update itself is installed by Windows like any download, so Smart App Control applies to it the same way (see [Smart App Control](#smart-app-control)).
@@ -221,7 +225,7 @@ The config is at `~/Library/Application Support/StreamPhone/config.json`. The pa
 
 ## Configuration
 
-Pages, widgets and buttons live in `%APPDATA%\StreamPhone\config.json` (created on first start from `crates/agent/default-config.json`). Saved changes show up on the phone by themselves within a second. A file with a mistake is ignored and the previous config stays in effect (the error is printed to the console). Only a changed `port` needs a restart.
+Pages, widgets and buttons live in `%APPDATA%\StreamPhone\config.json` (created on first start from `crates/agent/default-config.json`). Saved changes show up on the phone by themselves within a second. A file with a mistake is ignored and the previous config stays in effect (the error is written to the log). When the file has a mistake at start-up, StreamPhone says where. An open editor takes over changes made to the file by itself. Only a changed `port` needs a restart.
 
 A page is a 12 × 6 grid; a widget has a position `x`, `y` and a size `w`, `h`. Widget types: `clock`, `media`, `system`, `deck`, `timer`, `todo`, `processes`, `calendar`, `ai`, `models`, `discord`.
 
@@ -276,7 +280,7 @@ How Allow / Deny works:
 - A permission request waits for an answer from the phone, 45 seconds by default (`wait` on the widget, 5–300). Meanwhile the question does not appear in Claude Code's window. If no answer comes, Claude Code asks as usual.
 - It only waits when the widget is on some page, has answering enabled and a phone is showing it right now. Otherwise Claude Code asks in its own window at once.
 - `"approve": false` on the widget turns answering off; the phone then only watches. Leaving out the `PermissionRequest` hook does the same.
-- Tapping Allow runs a command on your computer, which is why the phone shows the whole command or file in question.
+- Tapping Allow runs a command on your computer, which is why the phone shows the whole command or file in question, however long; the buttons come after it. A command of more than 4000 characters is not asked about on the phone but in Claude Code's own window.
 - Events are received on the editor's port, which is never forwarded to the phone. A phone therefore cannot fake a session or a request; it can only answer one the agent itself has shown.
 - When the agent is not running, the hooks fail quietly and Claude Code works on unchanged.
 
@@ -417,7 +421,7 @@ During these hours the dashboard dims (`dim` 0–1), with `red` it shows red lig
 
 `http://localhost:47801/` (or the window of the Windows app) is the editor with a live preview of the phone: layout (drag widgets right in the preview, resize by the corner, add and delete them and pages), themes, colours, cards, wallpapers (with picture upload), font, the look of single pages, buttons (icon, colour, text, action, order), night mode, connection and language. Changes are saved automatically and show up on the phone right away.
 
-The editor runs on a port of its own that is never forwarded to the phone. The phone can therefore only press buttons; what a button launches can be changed from the PC alone. Before its first change the editor saves the original config as `config.backup.json`.
+The editor runs on a port of its own that is never forwarded to the phone. The phone can therefore only press buttons; what a button launches can be changed from the PC alone. Before its first change the editor saves the original config as `config.backup.json`. If the file was edited by hand and left with a mistake in it, the editor keeps that one as `config.broken.json` before it saves.
 
 Everything the editor does can also be set by hand in `config.json`, as the rest of this part describes.
 
@@ -546,7 +550,7 @@ The Android app (the result is in `android/app/build/outputs/apk`); the project 
 cd android; ./gradlew assembleRelease
 ```
 
-Signing: the APK is currently signed with the debug key of the machine that built it (it is not debuggable, though). Once the project has a release key it goes into `signingConfigs` in `android/app/build.gradle.kts`; updating over an older install then needs one reinstall.
+Signing: the published APKs are signed with one particular debug key (they are not debuggable, though). The build takes it from `_predani/android-klic/debug.keystore` beside the checkout, or from `-PstreamphoneKeystore=<path>`; without it the APK is signed with the machine's own debug key, does not install over a published one, and the build says so. Once the project has a release key it goes into `signingConfigs` in `android/app/build.gradle.kts`; updating over an older install then needs one reinstall.
 
 The HTTPS client used for Discord needs a C compiler. Where there is none, build the agent without it (`cargo build --no-default-features`); the Discord widget then reports Discord as unreachable.
 

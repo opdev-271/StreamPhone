@@ -168,13 +168,17 @@ Jak je to zabezpečené:
 
 Windows se při prvním zapnutí zeptá, jestli má StreamPhone povolit v síti: povol ho pro **soukromé** sítě. Spárované telefony jsou v `devices.json` vedle nastavení.
 
+Když router přidělí počítači jinou adresu, aplikace pro Android ho najde sama, asi do minuty: počítač jí dokáže, že zná spárování. Prohlížeč (iPhone) si spárování pamatuje pro každou adresu zvlášť a musí se spárovat znovu; vyhneš se tomu, když počítači v routeru nastavíš pevnou adresu.
+
+**Log** aplikace pro Windows je `streamphone.log` vedle nastavení (předchozí část je `streamphone.old.log`). Přilož ho k hlášení problému. Nejsou v něm obsahy tlačítek, texty úkolů ani tokeny, ale jsou v něm názvy spárovaných telefonů, jejich místní adresy a cesty na tvém počítači.
+
 Přes Wi-Fi prohlížeč nedovolí stránce držet displej zapnutý běžnou cestou. Dashboard to obchází přehráváním nepatrného tichého videa, které se spustí po prvním dotyku. Kdyby displej přesto zhasínal, zapni na telefonu `Možnosti pro vývojáře → Nevypínat obrazovku` při nabíjení.
 
 ## Aktualizace
 
 Obě aplikace se samy dívají, jestli na GitHubu nevyšel novější StreamPhone; o počítači ani telefonu nic neposílají, je to jeden dotaz na veřejný seznam vydání.
 
-- **Počítač:** při spuštění a pak každých 6 hodin. Když vyjde nová verze, editor ji ukáže nahoře s tlačítkem **Aktualizovat**: instalátor se stáhne z GitHubu, ověří se podle otisku, který k němu GitHub zveřejňuje, a spustí se; StreamPhone se zavře a instalátor ho nahradí, nastavení zůstanou. **Stránka vydání** místo toho otevře vydání v prohlížeči. Na záložce **Připojení** je vypínač automatické kontroly, tlačítko **Zkontrolovat teď** a volba betaverzí.
+- **Počítač:** při spuštění a pak každých 6 hodin. Když vyjde nová verze, editor ji ukáže nahoře s tlačítkem **Aktualizovat**: instalátor se stáhne z GitHubu, ověří se podle otisku, který k němu GitHub zveřejňuje (bez něj se nespustí), a spustí se; StreamPhone se zavře a instalátor ho nahradí, nastavení zůstanou. **Stránka vydání** místo toho otevře vydání v prohlížeči. Na záložce **Připojení** je vypínač automatické kontroly, tlačítko **Zkontrolovat teď** a volba betaverzí.
 - **Telefon (aplikace pro Android):** při spuštění, nejvýš jednou za hodinu. Nová verze ukáže okno se **Stáhnout** (APK z GitHubu, nainstaluje se přes starou; spárování zůstane), **Později** a **Tuhle verzi přeskočit**.
 - **Které verze:** kdo má stabilní verzi, dostane nabídku jen stabilních; kdo už má betu, i dalších bet. Na počítači jde nastavit vždy nebo nikdy.
 - Aktualizaci instaluje Windows jako každé stažení, takže na ni platí Smart App Control stejně (viz [Smart App Control](#smart-app-control)).
@@ -221,7 +225,7 @@ Nastavení je v `~/Library/Application Support/StreamPhone/config.json`. Cesty v
 
 ## Nastavení
 
-Stránky, widgety a tlačítka jsou v `%APPDATA%\StreamPhone\config.json` (vytvoří se při prvním spuštění z `crates/agent/default-config.json`). Změny se po uložení souboru projeví na telefonu samy, do vteřiny. Soubor s chybou agent ignoruje a nechá platit předchozí nastavení (chybu vypíše do konzole). Restart je potřeba jen při změně `port`.
+Stránky, widgety a tlačítka jsou v `%APPDATA%\StreamPhone\config.json` (vytvoří se při prvním spuštění z `crates/agent/default-config.json`). Změny se po uložení souboru projeví na telefonu samy, do vteřiny. Soubor s chybou agent ignoruje a nechá platit předchozí nastavení (chybu zapíše do logu). Když je v souboru chyba už při spuštění, StreamPhone řekne, kde. Otevřený editor si změny v souboru převezme sám. Restart je potřeba jen při změně `port`.
 
 Stránka je mřížka 12 × 6, widget má pozici `x`, `y` a velikost `w`, `h`. Typy widgetů: `clock`, `media`, `system`, `deck`, `timer`, `todo`, `processes`, `calendar`, `ai`, `models`, `discord`.
 
@@ -276,7 +280,7 @@ Jak funguje Povolit / Zamítnout:
 - Žádost o povolení počká na odpověď z telefonu, výchozích 45 sekund (`wait` ve widgetu, 5–300). Po tu dobu se dotaz v okně Claude Code neukáže. Když odpověď nepřijde, zeptá se Claude Code jako obvykle.
 - Čeká se jen tehdy, když je widget na některé stránce, má povolené odpovídání a nějaký telefon ho právě zobrazuje. Jinak se Claude Code ptá hned ve svém okně.
 - `"approve": false` ve widgetu odpovídání vypne, telefon pak relace jen sleduje. Stejně tak stačí vynechat hook `PermissionRequest`.
-- Klepnutím na Povolit pouštíš příkaz na svém počítači, proto telefon ukazuje celý příkaz nebo soubor, o který jde.
+- Klepnutím na Povolit pouštíš příkaz na svém počítači, proto telefon ukazuje celý příkaz nebo soubor, o který jde, ať je jakkoli dlouhý; tlačítka jsou až za ním. Na příkaz delší než 4000 znaků se telefon neptá, zeptá se Claude Code ve svém okně.
 - Události přijímá port editoru, který se do telefonu nepřesměrovává. Telefon tedy nemůže relaci ani žádost podvrhnout, jen odpovědět na tu, kterou agent sám zobrazil.
 - Když agent neběží, hooky tiše selžou a Claude Code pracuje dál beze změny.
 
@@ -417,7 +421,7 @@ V daném čase dashboard ztmavne (`dim` 0–1), s `red` svítí jen červeně a 
 
 Na `http://localhost:47801/` je editor s živým náhledem telefonu: rozložení (widgety se přetahují přímo v náhledu, velikost se mění tažením za roh, jdou přidávat a mazat, stejně jako stránky), motivy, barvy, karty, tapety (včetně nahrání obrázku), písmo, vzhled jednotlivých stránek, tlačítka (ikona, barva, text, akce, pořadí) a noční režim. Změny se ukládají samy a na telefonu se projeví hned.
 
-Editor běží na vlastním portu, který se do telefonu nepřesměrovává. Telefon tak může tlačítka jen mačkat; co tlačítko spustí, jde změnit pouze z PC. Před prvním zásahem editor uloží původní nastavení jako `config.backup.json`.
+Editor běží na vlastním portu, který se do telefonu nepřesměrovává. Telefon tak může tlačítka jen mačkat; co tlačítko spustí, jde změnit pouze z PC. Před prvním zásahem editor uloží původní nastavení jako `config.backup.json`. Když v souboru po ruční úpravě zůstala chyba, editor si ho před uložením odloží jako `config.broken.json`.
 
 Vše, co editor umí, jde nastavit i ručně v `config.json`, jak popisuje zbytek této části.
 
@@ -545,7 +549,7 @@ Aplikace pro Android (výsledek je v `android/app/build/outputs/apk`); otevřít
 cd android; ./gradlew assembleRelease
 ```
 
-APK je zatím podepsaný ladicím klíčem počítače, na kterém vznikl (ale není laditelný). Až bude mít projekt vlastní klíč, přijde do `signingConfigs` v `android/app/build.gradle.kts`; aktualizace přes starší instalaci pak bude chtít jednu přeinstalaci.
+Vydané APK jsou podepsané jedním konkrétním ladicím klíčem (ale nejsou laditelné). Sestavení si ho bere z `_predani/android-klic/debug.keystore` vedle checkoutu, nebo z `-PstreamphoneKeystore=<cesta>`; bez něj se APK podepíše ladicím klíčem daného počítače, přes vydanou verzi nepůjde nainstalovat a sestavení na to upozorní. Až bude mít projekt vlastní klíč, přijde do `signingConfigs` v `android/app/build.gradle.kts`; aktualizace přes starší instalaci pak bude chtít jednu přeinstalaci.
 
 Šifrované spojení pro Discord potřebuje kompilátor C. Kde není, sestav agenta bez něj (`cargo build --no-default-features`); widget Discord pak hlásí, že Discord není dostupný.
 

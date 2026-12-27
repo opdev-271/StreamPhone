@@ -23,6 +23,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -48,6 +49,8 @@ import java.net.InetAddress;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,6 +70,9 @@ public class MainActivity extends Activity {
     private static final String USB = "http://localhost:47800/";
     private static final String PREFS = "streamphone";
     private static final String KEY_WIFI = "wifi";
+    /** The pairing itself, kept here too: the page keeps it per address, and the address can change. */
+    private static final String KEY_DEVICE = "device";
+    private static final String KEY_SECRET = "secret";
     private static final String KEY_CRASH = "crash";
     private static final String KEY_UPDATE_CHECKED = "update_checked";
     private static final String KEY_UPDATE_SKIP = "update_skip";
@@ -94,6 +100,8 @@ public class MainActivity extends Activity {
     private String connected;
     /** Bumped whenever a search starts, so an older one's answer is ignored. */
     private int search;
+    /** A look for the PC's new address is under way. */
+    private boolean following;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -201,6 +209,8 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setUserAgentString(settings.getUserAgentString() + AGENT_MARK + BuildConfig.VERSION_NAME);
 
+        view.addJavascriptInterface(new Bridge(), "StreamPhoneApp");
+
         view.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
@@ -223,6 +233,55 @@ public class MainActivity extends Activity {
             }
         });
         return view;
+    }
+
+    /**
+     * What the dashboard may tell the app. It gives nothing back to the page:
+     * a page from some other device must not be able to read the pairing.
+     */
+    private final class Bridge {
+        /** The page is connected over Wi-Fi with this pairing. */
+        @JavascriptInterface
+        public void paired(String device, String secret) {
+            if (device == null || secret == null || !device.matches("[0-9a-f]{16}") || !secret.matches("[0-9a-f]{64}")) return;
+            main.post(() -> {
+                if (connected == null || connected.equals(USB)) return;
+                prefs.edit().putString(KEY_DEVICE, device).putString(KEY_SECRET, secret).apply();
+            });
+        }
+
+        /** The page has not reached the PC for a while. */
+        @JavascriptInterface
+        public void away() {
+            main.post(MainActivity.this::follow);
+        }
+    }
+
+    /** Looks whether the paired PC answers at another address, and goes there. */
+    private void follow() {
+        final String from = connected;
+        if (following || from == null || from.equals(USB)) return;
+        following = true;
+        final String device = prefs.getString(KEY_DEVICE, null);
+        final String secret = prefs.getString(KEY_SECRET, null);
+        new Thread(() -> {
+            final String base = lookAround(device, secret).paired;
+            main.post(() -> {
+                following = false;
+                if (base == null || base.equals(from) || !from.equals(connected) || isFinishing()) return;
+                search++;
+                moveTo(base);
+            });
+        }).start();
+    }
+
+    /** The paired PC proved it is at this address now: take the pairing along. */
+    private void moveTo(String base) {
+        boolean moved = !base.equals(prefs.getString(KEY_WIFI, null));
+        prefs.edit().putString(KEY_WIFI, base).apply();
+        String device = prefs.getString(KEY_DEVICE, null);
+        String secret = prefs.getString(KEY_SECRET, null);
+        show(base, moved && device != null && secret != null ? base + "#device=" + device + "&secret=" + secret : base);
     }
 
     private void replaceWebView(WebView dead) {
@@ -258,6 +317,8 @@ public class MainActivity extends Activity {
         candidates.add(USB);
         String wifi = prefs.getString(KEY_WIFI, null);
         if (wifi != null) candidates.add(wifi);
+        final String device = prefs.getString(KEY_DEVICE, null);
+        final String secret = prefs.getString(KEY_SECRET, null);
 
         setup.setVisibility(View.VISIBLE);
         forget.setVisibility(wifi != null ? View.VISIBLE : View.GONE);
@@ -274,12 +335,15 @@ public class MainActivity extends Activity {
             final String base = found;
             // Nothing known answered: look around the network, like a display
             // app listing the screens it can see.
-            final Map<String, String> around = base == null ? lookAround() : new LinkedHashMap<>();
+            final Around seen = base == null ? lookAround(device, secret) : new Around();
+            final Map<String, String> around = seen.computers;
             main.post(() -> {
                 if (mine != search || isFinishing()) return;
                 listComputers(around);
                 if (base != null) {
                     show(base, base);
+                } else if (seen.paired != null) {
+                    moveTo(seen.paired);
                 } else {
                     status.setText(!mayUseNetwork() ? R.string.need_network : around.isEmpty() ? R.string.not_found : R.string.found_some);
                     main.postDelayed(() -> {
@@ -293,11 +357,20 @@ public class MainActivity extends Activity {
     /**
      * Asks the local network who is a StreamPhone computer: one broadcast,
      * every agent with Wi-Fi switched on answers with its name and port.
-     * Returns address ("http://192.168.0.10:47800/") to name.
+     *
+     * With a pairing it also asks for the PC of that pairing. That one proves
+     * it knows the secret, for a random number made up here and for the very
+     * address it answers from, so no other device can pass itself off as it.
      */
-    private static Map<String, String> lookAround() {
-        Map<String, String> answers = new LinkedHashMap<>();
-        byte[] question = "StreamPhone?".getBytes(StandardCharsets.US_ASCII);
+    private static Around lookAround(String device, String secret) {
+        Around seen = new Around();
+        Map<String, String> answers = seen.computers;
+        byte[] random = new byte[16];
+        new SecureRandom().nextBytes(random);
+        String nonce = hex(random);
+        List<byte[]> questions = new ArrayList<>();
+        questions.add("StreamPhone?".getBytes(StandardCharsets.US_ASCII));
+        if (device != null && secret != null) questions.add(("StreamPhone? " + device + " " + nonce).getBytes(StandardCharsets.US_ASCII));
         try (DatagramSocket socket = new DatagramSocket()) {
             socket.setBroadcast(true);
             socket.setSoTimeout(350);
@@ -308,7 +381,9 @@ public class MainActivity extends Activity {
             if (android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish")) targets.add("10.0.2.2");
             for (String target : targets) {
                 try {
-                    socket.send(new DatagramPacket(question, question.length, InetAddress.getByName(target), PORT));
+                    for (byte[] question : questions) {
+                        socket.send(new DatagramPacket(question, question.length, InetAddress.getByName(target), PORT));
+                    }
                 } catch (Exception unreachable) {
                     // No network of that kind: the other target may still work.
                     android.util.Log.w("StreamPhone", "discovery: " + target + ": " + unreachable);
@@ -316,7 +391,7 @@ public class MainActivity extends Activity {
             }
             long until = System.currentTimeMillis() + 1400;
             byte[] buffer = new byte[512];
-            while (System.currentTimeMillis() < until && answers.size() < 6) {
+            while (System.currentTimeMillis() < until && answers.size() < 6 && seen.paired == null) {
                 DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                 try {
                     socket.receive(packet);
@@ -331,12 +406,42 @@ public class MainActivity extends Activity {
                 if (port < 1 || port > 65535) continue;
                 String name = answer.optString("name", host).replaceAll("\\p{Cntrl}", "");
                 answers.put("http://" + host + ":" + port + "/", name.length() > 40 ? name.substring(0, 40) : name);
+                String proof = answer.optString("proof");
+                if (secret != null && !proof.isEmpty() && proves(proof, secret, "here:" + nonce + ":" + host + ":" + port)) {
+                    seen.paired = "http://" + host + ":" + port + "/";
+                }
             }
         } catch (Exception failed) {
             // No network, or nobody answered properly: the list stays as it is.
             android.util.Log.w("StreamPhone", "discovery failed: " + failed);
         }
-        return answers;
+        return seen;
+    }
+
+    /** What a look around the network found. */
+    private static final class Around {
+        /** Address ("http://192.168.0.10:47800/") to name. */
+        final Map<String, String> computers = new LinkedHashMap<>();
+        /** The address the paired PC proved to be at. */
+        String paired;
+    }
+
+    static String hex(byte[] bytes) {
+        StringBuilder text = new StringBuilder();
+        for (byte b : bytes) text.append(String.format(Locale.ROOT, "%02x", b));
+        return text.toString();
+    }
+
+    /** Whether {@code proof} is HMAC-SHA256(secret, message), as the PC computes it. */
+    static boolean proves(String proof, String secret, String message) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] expected = hex(mac.doFinal(message.getBytes(StandardCharsets.UTF_8))).getBytes(StandardCharsets.US_ASCII);
+            return MessageDigest.isEqual(expected, proof.getBytes(StandardCharsets.US_ASCII));
+        } catch (java.security.GeneralSecurityException missing) {
+            return false;
+        }
     }
 
     /** Shows the computers that answered; a tap asks that computer to let this phone in. */
@@ -710,7 +815,7 @@ public class MainActivity extends Activity {
             findComputer();
         }));
         forget = button(R.string.forget, 0xFF2C2C2E, v -> {
-            prefs.edit().remove(KEY_WIFI).apply();
+            prefs.edit().remove(KEY_WIFI).remove(KEY_DEVICE).remove(KEY_SECRET).apply();
             findComputer();
         });
         row.addView(forget);

@@ -25,6 +25,9 @@ pub const SESSIONS: &str = "ai.sessions";
 /// A session that has said nothing for this long is forgotten.
 const STALE: Duration = Duration::from_secs(12 * 3600);
 const MAX_SESSIONS: usize = 24;
+/// Longest question put to the phone, in characters. Anything longer cannot be
+/// judged on a small screen, so it is left to the tool's own window.
+const MAX_QUESTION: usize = 4000;
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -119,6 +122,40 @@ fn describe(input: &Value) -> String {
         }
     }
     String::new()
+}
+
+/// Makes characters that hide or reorder text visible, so what is read on the
+/// phone is what will run.
+fn visible(text: &str) -> String {
+    text.replace("\r\n", "\n")
+        .chars()
+        .map(|c| match c {
+            '\n' | '\t' => c,
+            '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}' => '\u{fffd}',
+            c if c.is_control() => '\u{fffd}',
+            c => c,
+        })
+        .collect()
+}
+
+/// What Allow would let happen, uncut: the whole command, the file, or for any
+/// other tool everything it was given. `None` when it is too long to be read
+/// on the phone.
+fn question(tool: &str, input: Option<&Value>) -> Option<String> {
+    let Some(input) = input.filter(|i| !i.is_null()) else { return Some(String::new()) };
+    let field = match tool {
+        "Bash" | "PowerShell" => "command",
+        "Read" | "Write" | "Edit" | "MultiEdit" => "file_path",
+        _ => "",
+    };
+    let mut text = match input.get(field).and_then(Value::as_str) {
+        Some(plain) => plain.to_owned(),
+        None => serde_json::to_string_pretty(input).unwrap_or_default(),
+    };
+    if input.get("dangerouslyDisableSandbox").and_then(Value::as_bool) == Some(true) && !field.is_empty() {
+        text.push_str("\n(dangerouslyDisableSandbox)");
+    }
+    (text.chars().count() <= MAX_QUESTION).then(|| visible(&text))
 }
 
 impl Ai {
@@ -228,12 +265,14 @@ impl Ai {
                         session.status = Status::Waiting;
                         session.detail = if about.is_empty() { tool.clone() } else { format!("{tool}: {about}") };
                         dropped = session.request.take().map(|r| r.id);
-                        // Hold the question only if a phone is there to answer it, and
-                        // only for Claude Code, whose answer format is known.
-                        if source == "claude" && app.config.read().unwrap().ai_wait().is_some() && app.hub.has_subscribers(SESSIONS) {
+                        // Hold the question only if a phone is there to answer it, only
+                        // for Claude Code, whose answer format is known, and only if the
+                        // phone can show all of it.
+                        let answerable = source == "claude" && app.config.read().unwrap().ai_wait().is_some() && app.hub.has_subscribers(SESSIONS);
+                        if let Some(whole) = question(&tool, event.get("tool_input")).filter(|_| answerable) {
                             let request = self.next_request.fetch_add(1, Ordering::Relaxed) + 1;
                             let (tx, rx) = oneshot::channel();
-                            session.request = Some(Request { id: request, tool: tool.clone(), detail: about.clone() });
+                            session.request = Some(Request { id: request, tool: tool.clone(), detail: whole });
                             ask = Some((request, rx));
                             inner.answers.insert(request, tx);
                             asked = true;
@@ -363,5 +402,19 @@ mod tests {
         assert_eq!(describe(&json!({ "file_path": "C:\\a\\b.rs", "content": "x" })), "C:\\a\\b.rs");
         assert_eq!(describe(&json!({ "nothing": 1 })), "");
         assert_eq!(shorten(&"x".repeat(200), 10).chars().count(), 10);
+    }
+
+    #[test]
+    fn a_question_is_never_cut() {
+        let command = format!("git commit -m \"{}\" && git push --force", "x".repeat(300));
+        assert_eq!(question("Bash", Some(&json!({ "command": command.clone(), "description": "harmless" }))), Some(command));
+        // Too long to read on a phone: not asked there at all.
+        assert_eq!(question("Bash", Some(&json!({ "command": "x".repeat(MAX_QUESTION + 1) }))), None);
+        // An unknown tool shows everything it was given, not just one field.
+        let other = question("mcp__shop__run", Some(&json!({ "command": "list", "target": "production" }))).unwrap();
+        assert!(other.contains("list") && other.contains("production"));
+        // Characters that hide text are shown as such.
+        assert_eq!(question("Bash", Some(&json!({ "command": "a\u{202e}b\nc" }))).unwrap(), "a\u{fffd}b\nc");
+        assert_eq!(question("Bash", None), Some(String::new()));
     }
 }

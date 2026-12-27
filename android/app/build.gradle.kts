@@ -2,6 +2,13 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// The key the published APKs are signed with. An APK signed with any other one
+// does not install over the app people already have. It is not in the
+// repository: it is looked for in the `_predani` folder beside the checkout, or
+// where `-PstreamphoneKeystore=…` says.
+val releaseKey: File? = (findProperty("streamphoneKeystore") as String?)?.let { file(it) }
+    ?: listOf("../_predani", "../../_predani").map { rootDir.resolve("$it/android-klic/debug.keystore") }.firstOrNull { it.isFile }
+
 android {
     namespace = "app.streamphone"
     compileSdk {
@@ -26,12 +33,24 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        if (releaseKey != null) {
+            create("streamphone") {
+                storeFile = releaseKey
+                // A debug key made by the Android tools: these are the same everywhere.
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the local debug key until the project has a release key;
-            // see README ("Signing"). Unlike a debug build it is not debuggable.
-            signingConfig = signingConfigs.getByName("debug")
+            // See README ("Signing"). Unlike a debug build it is not debuggable.
+            if (releaseKey == null) logger.warn("StreamPhone's key was not found: this APK will not install over a published one.")
+            signingConfig = signingConfigs.getByName(if (releaseKey != null) "streamphone" else "debug")
         }
     }
     compileOptions {

@@ -49,6 +49,13 @@ pub struct Updates {
     wake: tokio::sync::Notify,
 }
 
+impl Found {
+    /// There is an installer, and a digest to check it against.
+    fn checkable(&self) -> bool {
+        matches!(&self.installer, Some((_, Some(_))))
+    }
+}
+
 /// `1.5.0`, `v1.5.0` or `1.5.0-beta.1` → (1, 5, 0).
 pub fn version(text: &str) -> Option<(u64, u64, u64)> {
     let core = text.trim().trim_start_matches('v').split(['-', '+', ' ']).next()?;
@@ -134,25 +141,34 @@ fn fetch_releases() -> Result<Value, String> {
     Err("built without HTTPS".to_owned())
 }
 
+/// For the installer: no limit on the whole download, which a slow line needs
+/// minutes for, only on how long nothing may arrive.
+#[cfg(feature = "https")]
+fn download_agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(20))
+        .timeout_read(Duration::from_secs(30))
+        .user_agent(concat!("StreamPhone/", env!("CARGO_PKG_VERSION")))
+        .build()
+}
+
 /// Downloads the installer to the temporary folder and checks its digest.
 #[cfg(feature = "https")]
-fn download(url: &str, digest: Option<&str>, version: &str) -> Result<std::path::PathBuf, String> {
+fn download(url: &str, digest: &str, version: &str) -> Result<std::path::PathBuf, String> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
     if !from_github(url) {
         return Err("the installer is not on GitHub".to_owned());
     }
-    let res = agent().get(url).call().map_err(|err| err.to_string())?;
+    let res = download_agent().get(url).call().map_err(|err| err.to_string())?;
     let mut bytes = Vec::new();
     res.into_reader().take(MAX_INSTALLER + 1).read_to_end(&mut bytes).map_err(|err| err.to_string())?;
     if bytes.len() as u64 > MAX_INSTALLER || bytes.len() < 1024 {
         return Err("the download does not look like an installer".to_owned());
     }
-    if let Some(expected) = digest {
-        let got: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
-        if !got.eq_ignore_ascii_case(expected) {
-            return Err("the download does not match GitHub's digest".to_owned());
-        }
+    let got: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
+    if !got.eq_ignore_ascii_case(digest) {
+        return Err("the download does not match GitHub's digest".to_owned());
     }
     let safe: String = version.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '.').collect();
     let path = std::env::temp_dir().join(format!("StreamPhone_{safe}_x64-setup.exe"));
@@ -161,7 +177,7 @@ fn download(url: &str, digest: Option<&str>, version: &str) -> Result<std::path:
 }
 
 #[cfg(not(feature = "https"))]
-fn download(_url: &str, _digest: Option<&str>, _version: &str) -> Result<std::path::PathBuf, String> {
+fn download(_url: &str, _digest: &str, _version: &str) -> Result<std::path::PathBuf, String> {
     Err("built without HTTPS".to_owned())
 }
 
@@ -195,9 +211,10 @@ impl Updates {
         self.wake.notify_one();
     }
 
-    /// Whether this build can install an update itself.
+    /// Whether this build can install an update itself: only on Windows, and
+    /// only an installer whose digest GitHub publishes.
     pub fn can_install(&self) -> bool {
-        cfg!(windows) && self.found.lock().unwrap().as_ref().is_some_and(|f| f.installer.is_some())
+        cfg!(windows) && self.found.lock().unwrap().as_ref().is_some_and(Found::checkable)
     }
 
     pub fn report(&self, app: &App) -> Value {
@@ -223,6 +240,8 @@ impl Updates {
     pub async fn install(&self) -> Result<(), String> {
         let found = self.found.lock().unwrap().clone().ok_or("no update")?;
         let (url, digest) = found.installer.clone().ok_or("this release has no Windows installer")?;
+        // Nothing to check it against: never started unchecked.
+        let digest = digest.ok_or("GitHub gives no digest for this installer")?;
         if !cfg!(windows) {
             return Err("only on Windows".to_owned());
         }
@@ -230,7 +249,7 @@ impl Updates {
             return Err("already installing".to_owned());
         }
         let version = found.version.clone();
-        let downloaded = tokio::task::spawn_blocking(move || download(&url, digest.as_deref(), &version)).await;
+        let downloaded = tokio::task::spawn_blocking(move || download(&url, &digest, &version)).await;
         let path = match downloaded {
             Ok(Ok(path)) => path,
             Ok(Err(err)) => {
@@ -325,6 +344,14 @@ mod tests {
         // 1.4.2 is past the latest stable 1.2.1, so it is on the beta line.
         assert_eq!(newer("1.4.2", &list, None).unwrap().version, "1.4.3");
         assert!(newer("1.4.2", &list, Some(false)).is_none());
+    }
+
+    #[test]
+    fn an_installer_without_a_digest_is_not_installed() {
+        let mut one = release("v1.6.0", false);
+        assert!(newer("1.5.1", &json!([one.clone()]), None).unwrap().checkable());
+        one["assets"][0]["digest"] = Value::Null;
+        assert!(!newer("1.5.1", &json!([one]), None).unwrap().checkable());
     }
 
     #[test]

@@ -10,6 +10,7 @@ use axum::http::{header, HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
+use futures_util::stream::SplitSink;
 use futures_util::{SinkExt, StreamExt};
 use tokio::sync::broadcast::error::RecvError;
 use tokio::task::spawn_blocking;
@@ -71,6 +72,18 @@ async fn ws_upgrade(
     ws.on_upgrade(move |socket| client(socket, app, remote.then_some(peer.ip())))
 }
 
+/// How often a connected phone is asked whether it is still there, and how many
+/// of these may go unanswered. A phone that left the Wi-Fi says no goodbye;
+/// without this it would count as watching for minutes, and a permission
+/// question would wait for somebody who is gone.
+const BEAT: std::time::Duration = std::time::Duration::from_secs(5);
+const MAX_MISSED: u32 = 3;
+
+/// Sends one message; `false` when the phone is gone or takes nothing any more.
+async fn push(tx: &mut SplitSink<WebSocket, Message>, message: Message) -> bool {
+    matches!(tokio::time::timeout(BEAT * MAX_MISSED, tx.send(message)).await, Ok(Ok(())))
+}
+
 /// `remote` is the address of a phone on the network; none for this machine.
 async fn client(socket: WebSocket, app: Arc<App>, remote: Option<std::net::IpAddr>) {
     let (mut tx, mut rx) = socket.split();
@@ -95,12 +108,28 @@ async fn client(socket: WebSocket, app: Arc<App>, remote: Option<std::net::IpAdd
         serde_json::to_string(&ServerMsg::Welcome { version: env!("CARGO_PKG_VERSION"), config: &config })
     };
     let Ok(welcome) = welcome else { return };
-    if tx.send(Message::Text(welcome.into())).await.is_err() {
+    if !push(&mut tx, Message::Text(welcome.into())).await {
         return;
     }
 
-    loop {
+    let mut beat = tokio::time::interval(BEAT);
+    beat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut missed = 0;
+
+    'connected: loop {
         tokio::select! {
+            _ = beat.tick() => {
+                if missed >= MAX_MISSED {
+                    tracing::info!("a phone stopped answering; disconnecting it");
+                    break;
+                }
+                missed += 1;
+                // The browser answers the ping by itself. The page never sees
+                // it, so it gets a message too, to notice when the PC is gone.
+                if !push(&mut tx, Message::Ping(Default::default())).await || !push(&mut tx, Message::Text(r#"{"t":"beat"}"#.into())).await {
+                    break;
+                }
+            }
             // Unpairing a phone or switching Wi-Fi off cuts it loose at once.
             _ = recheck.tick() => {
                 if let Some(device) = &device {
@@ -110,6 +139,7 @@ async fn client(socket: WebSocket, app: Arc<App>, remote: Option<std::net::IpAdd
                 }
             }
             incoming = rx.next() => {
+                missed = 0;
                 let text = match incoming {
                     Some(Ok(Message::Text(text))) => text,
                     Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
@@ -157,14 +187,14 @@ async fn client(socket: WebSocket, app: Arc<App>, remote: Option<std::net::IpAdd
                     }
                 }
                 for reply in replies {
-                    if tx.send(Message::Text(reply.into())).await.is_err() {
-                        break;
+                    if !push(&mut tx, Message::Text(reply.into())).await {
+                        break 'connected;
                     }
                 }
             }
             event = bus.recv() => match event {
                 Ok((topic, msg)) => {
-                    if topics.contains(&*topic) && tx.send(Message::Text(msg.to_string().into())).await.is_err() {
+                    if topics.contains(&*topic) && !push(&mut tx, Message::Text(msg.to_string().into())).await {
                         break;
                     }
                 }
@@ -180,7 +210,8 @@ async fn client(socket: WebSocket, app: Arc<App>, remote: Option<std::net::IpAdd
 }
 
 async fn execute(app: &Arc<App>, action: Action) -> Result<(), String> {
-    tracing::info!("action: {action:?}");
+    // The name only: a to-do text or a program's arguments do not belong in a log.
+    tracing::info!("action: {}", action.name());
     let outcome = match app.tools.handle(app, &action).or_else(|| app.ai.handle(app, &action)) {
         Some(outcome) => outcome,
         None => match spawn_blocking(move || actions::run(&action)).await {

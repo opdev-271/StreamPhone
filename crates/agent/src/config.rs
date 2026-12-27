@@ -1,5 +1,6 @@
+use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
@@ -195,11 +196,55 @@ impl Config {
     }
 }
 
+/// The config in the file, if it can be read.
+fn on_disk(path: &Path) -> Option<Config> {
+    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+}
+
+/// The config as it is now: the file, which somebody may have changed by hand
+/// a moment ago, or what is in effect when the file has a mistake in it.
+pub fn current(app: &App) -> Config {
+    on_disk(&app.config_path).unwrap_or_else(|| app.config.read().unwrap().clone())
+}
+
+/// A short mark of a config's contents: the editor sends it back when saving,
+/// to show which config its changes were made to.
+pub fn version(config: &Config) -> String {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    serde_json::to_string(config).unwrap_or_default().hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
+}
+
+/// One save at a time, so that checking and writing belong together.
+static SAVING: Mutex<()> = Mutex::new(());
+
+/// Saves the editor's config, unless the settings have changed since the
+/// editor read them (`seen`). Returns whether it did.
+pub fn save_over(app: &App, config: Config, seen: Option<&str>) -> Result<bool> {
+    let _one = SAVING.lock().unwrap();
+    if seen.is_some_and(|seen| seen != version(&current(app))) {
+        return Ok(false);
+    }
+    write(app, config)?;
+    Ok(true)
+}
+
+/// Saves a config whatever was there before.
+pub fn save(app: &App, config: Config) -> Result<()> {
+    let _one = SAVING.lock().unwrap();
+    write(app, config)
+}
+
 /// Stores a config made in the editor and shows it on the phones right away.
 /// The file as it was before the editor first touched it is kept as
-/// `config.backup.json`.
-pub fn save(app: &App, config: Config) -> Result<()> {
+/// `config.backup.json`; one edited by hand and left with a mistake in it as
+/// `config.broken.json`.
+fn write(app: &App, config: Config) -> Result<()> {
     let path = &app.config_path;
+    if path.exists() && on_disk(path).is_none() {
+        let broken = path.with_extension("broken.json");
+        std::fs::copy(path, &broken).with_context(|| format!("writing {}", broken.display()))?;
+    }
     let backup = path.with_extension("backup.json");
     if path.exists() && !backup.exists() {
         std::fs::copy(path, &backup).with_context(|| format!("writing {}", backup.display()))?;
@@ -250,6 +295,18 @@ mod tests {
         assert!(matches!(cfg.button_action("deck-main", 6), Some(Action::Keys { .. })));
         assert!(cfg.button_action("home-deck", 99).is_none());
         assert!(cfg.button_action("nope", 0).is_none());
+    }
+
+    #[test]
+    fn a_version_changes_with_the_contents_only() {
+        let cfg = Config::built_in();
+        // Written to the file and read back it is still the same config.
+        let text = serde_json::to_string_pretty(&cfg).unwrap();
+        let read: Config = serde_json::from_str(&text).unwrap();
+        assert_eq!(version(&cfg), version(&read));
+        let mut other = cfg.clone();
+        other.pages[0].name.push('!');
+        assert_ne!(version(&cfg), version(&other));
     }
 
     #[test]

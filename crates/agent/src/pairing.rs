@@ -201,6 +201,16 @@ impl Pairing {
         mac.verify_slice(&proof).is_ok()
     }
 
+    /// Proves to a paired phone that this is its PC and that it is reached at
+    /// `ip`: HMAC-SHA256(device secret, "here:nonce:ip:port"). The address is
+    /// part of it, so another device passing the answer on gains nothing.
+    pub fn locate(&self, id: &str, nonce: &str, ip: Ipv4Addr, port: u16) -> Option<String> {
+        let secret = self.devices.lock().unwrap().iter().find(|d| d.id == id).map(|d| d.secret.clone())?;
+        let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).ok()?;
+        mac.update(format!("here:{nonce}:{ip}:{port}").as_bytes());
+        Some(hex(&mac.finalize().into_bytes()))
+    }
+
     /// Paired phones, without their secrets.
     pub fn list(&self) -> Value {
         let devices = self.devices.lock().unwrap();
@@ -387,6 +397,18 @@ mod tests {
         assert!(pairing.remove(&device.id));
         assert!(!pairing.knows(&device.id));
         assert!(!pairing.proves(&device.id, "nonce-1", &proof));
+    }
+
+    #[test]
+    fn a_paired_phone_recognises_its_pc_at_a_new_address() {
+        let pairing = store();
+        let device = pairing.add("Pixel");
+        let here = pairing.locate(&device.id, "n", Ipv4Addr::new(192, 168, 0, 20), 47800).unwrap();
+        assert_ne!(Some(&here), pairing.locate(&device.id, "n", Ipv4Addr::new(192, 168, 0, 21), 47800).as_ref());
+        assert_ne!(Some(&here), pairing.locate(&device.id, "m", Ipv4Addr::new(192, 168, 0, 20), 47800).as_ref());
+        assert!(pairing.locate("nobody", "n", Ipv4Addr::new(192, 168, 0, 20), 47800).is_none());
+        // Never usable as a proof for signing in.
+        assert!(!pairing.proves(&device.id, "n", &here));
     }
 
     #[test]
